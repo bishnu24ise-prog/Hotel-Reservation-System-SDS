@@ -19,7 +19,7 @@ The SDS deck illustrates interfaces using Java-style `interface` syntax (Slide 8
 
 | Layer | Location | Responsibility | Dependency Rule |
 | :--- | :--- | :--- | :--- |
-| **Presentation** | `backend/src/routes/`, `backend/src/controllers/` | HTTP parsing, auth middleware, response DTO formatting | Depends only on Service interfaces (Stage E2) |
+| **Presentation** | `backend/src/routes/`, `backend/src/controllers/` | HTTP parsing, auth middleware, response DTO formatting. Note: `auth.controllers.js` and `user.controllers.js` stay unchanged because their JWT and profile behaviour is already isolated and preserved. | Depends only on Service interfaces (Stage E2) |
 | **Application / Service** | `backend/src/services/` | Use-case orchestration (`ReservationService`, `AvailabilityService`, `PricingService`, `BillingService`, `RoomInventoryService`, `GuestService`, `AuthService`, `NotificationService`) | Depends on Domain + Repository contracts |
 | **Domain** | `backend/src/domain/` | Plain-JS entities (`Room`, `Guest`, `Reservation`, `Invoice`), policies (`PricingPolicy`, `CancellationPolicy`), `PaymentGateway` contract | Depends only on `shared/` and `configs/` (zero Mongoose/Express) |
 | **Persistence** | `backend/src/repositories/` | `RoomRepository`, `ReservationRepository`, `GuestRepository`, plus `CachingRepositoryDecorator` & `LoggingRepositoryDecorator` | Repositories wrap Mongoose models; decorators depend only on `Repository` & `Logger` |
