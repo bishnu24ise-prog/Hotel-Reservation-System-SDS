@@ -46,16 +46,18 @@ describe('Booking Controllers Characterization', () => {
     }, resInvalid);
     expect(resInvalid.status).toHaveBeenCalledWith(400);
 
-    mockRoomModel.findById.mockResolvedValueOnce({ room_status: 'booked' });
-    const resBooked = makeRes();
+    mockRoomModel.findById.mockResolvedValue({ _id: '507f1f77bcf86cd799439011', room_status: 'unavailable' });
+    const resUnavailable = makeRes();
     await bookingController.placedBookingOrder({
       params: { id: '507f1f77bcf86cd799439011' },
       body: { booking_dates: ['2026-12-20'] },
       user: { id: 'u1' }
-    }, resBooked);
-    expect(resBooked.status).toHaveBeenCalledWith(400);
+    }, resUnavailable);
+    expect(resUnavailable.status).toHaveBeenCalledWith(400);
 
-    mockRoomModel.findById.mockResolvedValueOnce({ _id: '507f1f77bcf86cd799439011', room_status: 'available' });
+    // Intentional Stage E2b behaviour change: room_status 'booked' no longer blocks non-overlapping dates.
+    mockRoomModel.findById.mockResolvedValue({ _id: '507f1f77bcf86cd799439011', room_status: 'booked' });
+    mockBookingModel.find.mockResolvedValue([]);
     mockBookingModel.create.mockResolvedValueOnce({
       _id: '507f1f77bcf86cd799439022',
       room_id: '507f1f77bcf86cd799439011',
@@ -145,5 +147,86 @@ describe('Booking Controllers Characterization', () => {
     expect(resOk.status).toHaveBeenCalledWith(200);
     expect(bookingSave).toHaveBeenCalled();
     expect(roomSave).toHaveBeenCalled();
+  });
+
+  test('placedBookingOrder rejects overlapping active bookings', async () => {
+    mockRoomModel.findById.mockResolvedValue({ _id: '507f1f77bcf86cd799439011', room_status: 'booked' });
+    mockBookingModel.find.mockResolvedValue([
+      {
+        _id: 'existing-1',
+        room_id: '507f1f77bcf86cd799439011',
+        booking_by: 'u2',
+        booking_dates: ['2026-12-09', '2026-12-10'],
+        booking_status: 'approved'
+      }
+    ]);
+
+    const resOverlap = makeRes();
+    await bookingController.placedBookingOrder({
+      params: { id: '507f1f77bcf86cd799439011' },
+      body: { booking_dates: ['2026-12-10', '2026-12-11'] },
+      user: { id: 'u1' }
+    }, resOverlap);
+
+    expect(resOverlap.status).toHaveBeenCalledWith(400);
+  });
+
+  test('placedBookingOrder allows back-to-back stays (checkout on 10th, check-in on 10th)', async () => {
+    mockRoomModel.findById.mockResolvedValue({ _id: '507f1f77bcf86cd799439011', room_status: 'booked' });
+    // Existing booking for nights of Dec 8 & Dec 9 -> half-open [Dec 8, Dec 10), checkout on Dec 10
+    mockBookingModel.find.mockResolvedValue([
+      {
+        _id: 'existing-1',
+        room_id: '507f1f77bcf86cd799439011',
+        booking_by: 'u2',
+        booking_dates: ['2026-12-08', '2026-12-09'],
+        booking_status: 'approved'
+      }
+    ]);
+    mockBookingModel.create.mockResolvedValueOnce({
+      _id: '507f1f77bcf86cd799439033',
+      room_id: '507f1f77bcf86cd799439011',
+      booking_dates: ['2026-12-10', '2026-12-11'],
+      booking_status: 'pending',
+      booking_by: 'u1'
+    });
+
+    const resBackToBack = makeRes();
+    await bookingController.placedBookingOrder({
+      params: { id: '507f1f77bcf86cd799439011' },
+      body: { booking_dates: ['2026-12-10', '2026-12-11'] },
+      user: { id: 'u1' }
+    }, resBackToBack);
+
+    expect(resBackToBack.status).toHaveBeenCalledWith(201);
+  });
+
+  test('placedBookingOrder ignores cancelled bookings when checking availability', async () => {
+    mockRoomModel.findById.mockResolvedValue({ _id: '507f1f77bcf86cd799439011', room_status: 'available' });
+    mockBookingModel.find.mockResolvedValue([
+      {
+        _id: 'cancelled-1',
+        room_id: '507f1f77bcf86cd799439011',
+        booking_by: 'u2',
+        booking_dates: ['2026-12-10', '2026-12-11'],
+        booking_status: 'cancel'
+      }
+    ]);
+    mockBookingModel.create.mockResolvedValueOnce({
+      _id: '507f1f77bcf86cd799439044',
+      room_id: '507f1f77bcf86cd799439011',
+      booking_dates: ['2026-12-10', '2026-12-11'],
+      booking_status: 'pending',
+      booking_by: 'u1'
+    });
+
+    const resCancelled = makeRes();
+    await bookingController.placedBookingOrder({
+      params: { id: '507f1f77bcf86cd799439011' },
+      body: { booking_dates: ['2026-12-10', '2026-12-11'] },
+      user: { id: 'u1' }
+    }, resCancelled);
+
+    expect(resCancelled.status).toHaveBeenCalledWith(201);
   });
 });
