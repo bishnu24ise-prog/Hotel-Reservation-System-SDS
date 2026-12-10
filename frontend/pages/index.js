@@ -18,7 +18,7 @@ import Hero from '../components/home/Hero';
 import Services from '../components/home/Services';
 import MainLayout from '../components/layout';
 
-const { publicRuntimeConfig } = getConfig();
+const { publicRuntimeConfig = {} } = getConfig() || {};
 
 function Home(props) {
   return (

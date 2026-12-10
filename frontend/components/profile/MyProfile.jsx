@@ -21,7 +21,7 @@ import notificationWithIcon from '../../utils/notification';
 import { userStatusAsResponse } from '../../utils/responseAsStatus';
 import ProfileEditModal from './ProfileEditModal';
 
-const { publicRuntimeConfig } = getConfig();
+const { publicRuntimeConfig = {} } = getConfig() || {};
 const { confirm } = Modal;
 
 function MyProfile() {
@@ -36,7 +36,7 @@ function MyProfile() {
   const props = {
     accept: 'image/*',
     name: 'avatar',
-    action: `${publicRuntimeConfig.API_BASE_URL}/api/v1/avatar-update`,
+    action: `${publicRuntimeConfig?.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL || ''}/api/v1/avatar-update`,
     method: 'put',
     headers: { authorization: `Bearer ${token}` },
     onChange(info) {

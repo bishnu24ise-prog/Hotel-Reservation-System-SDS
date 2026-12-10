@@ -11,10 +11,10 @@ import axios from 'axios';
 import getConfig from 'next/config';
 import { getSessionToken, removeSessionAndLogoutUser } from './authentication';
 
-const { publicRuntimeConfig } = getConfig();
+const { publicRuntimeConfig = {} } = getConfig() || {};
 
 const ApiService = axios.create({
-  baseURL: publicRuntimeConfig.API_BASE_URL
+  baseURL: publicRuntimeConfig?.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL || ''
 });
 
 /**
