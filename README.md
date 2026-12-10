@@ -430,6 +430,20 @@ cd admin-panel && npm run lint
 
 This project is licensed under the ISC License - see the [LICENSE](LICENSE) file for details.
 
+## 🤝 Attribution
+
+This project is derived from [SamiurRahmanMukul/Hotel-Room-Booking-System](https://github.com/SamiurRahmanMukul/Hotel-Room-Booking-System) (licensed under the ISC License).
+
+### What Our Team Changed (Software Design Studio - CS305A, Cambridge Institute of Technology)
+**Team Members:** Ansika Singh, Bishnu Kumar Sardar, Kushal S, Haricharan
+
+On the `design-refactor` branch, our team is refactoring and extending the upstream codebase to align with our Software Design Studio (Modules 1–3) design document:
+- Enforcing a strict layered architecture (`Presentation -> Service -> Domain -> Repository -> Database`) with explicit contracts.
+- Decomposing business logic into modular services (`Auth`, `Guest`, `RoomInventory`, `Availability`, `Reservation`, `Pricing`, `Billing`, `Notification`) with a small, deep CQS-compliant `ReservationService` interface.
+- Centralising date-overlap checks (`AvailabilityService`), pricing/tax rules (`PricingPolicy`), and cancellation rules (`CancellationPolicy`).
+- Introducing general-purpose building blocks (`DateRange`, `Money`, generic `Repository`, `Logger`), repository decorators (logging/caching), configuration parameters, and a `PaymentGateway` interface with mock and real-adapter implementations.
+- Adding unit tests and design traceability documentation (`docs/ANALYSIS.md`, `docs/DESIGN.md`).
+
 ## 👨‍💻 Author
 
 ### Md. Samiur Rahman (Mukul)
