@@ -1,3 +1,4 @@
+/* eslint-disable max-classes-per-file, class-methods-use-this */
 /**
  * General-purpose Logger contract and adapters (Module 3).
  * Isolates logging behind a small, uniform interface so business modules

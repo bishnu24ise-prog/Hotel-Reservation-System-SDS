@@ -1,3 +1,4 @@
+/* eslint-disable class-methods-use-this */
 /**
  * Generic Repository contract (Module 3: General-purpose modules).
  * Hides persistence details behind a small, uniform interface.
