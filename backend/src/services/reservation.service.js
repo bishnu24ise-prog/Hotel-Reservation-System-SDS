@@ -161,9 +161,16 @@ class ReservationService {
   }
 
   /**
-   * Serializes concurrent reserve() calls targeting the same roomId in-process.
-   * Prevents event-loop interleaving between availability check and save;
-   * in multi-instance deployments this pairs with a DB transaction/slot lock.
+   * Serializes concurrent reserve() calls targeting the same roomId in-process
+   * and always releases the lock in the finally block.
+   *
+   * Limitation: An in-process mutex only coordinates requests within a single
+   * Node.js instance; it does not prevent double booking across multiple server
+   * processes or containers.
+   * Production alternative: Enforce atomicity at the database layer using a
+   * MongoDB conditional write (e.g., findOneAndUpdate with non-overlapping date
+   * predicates) or a unique compound index / multi-document transaction on
+   * (roomId, date) slots.
    */
   async _withRoomLock(roomId, task) {
     const previous = this._roomLocks.get(roomId) || Promise.resolve();
