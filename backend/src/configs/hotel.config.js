@@ -14,7 +14,8 @@ const createHotelConfig = (env = process.env) => Object.freeze({
   checkOutTime: env.HOTEL_CHECK_OUT_TIME || '11:00',
   taxRate: parseNumber(env.HOTEL_TAX_RATE, 0.12),
   cancellationWindowHours: parseNumber(env.HOTEL_CANCELLATION_WINDOW_HOURS, 24),
-  currency: env.HOTEL_CURRENCY || 'USD'
+  currency: env.HOTEL_CURRENCY || 'USD',
+  cacheTtlMs: parseNumber(env.CACHE_TTL_MS, 60000)
 });
 
 const hotelConfig = createHotelConfig();
