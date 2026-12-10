@@ -31,7 +31,6 @@ class ReservationAdminService {
       throw new Error(`Reservation not found: ${reservationId}`);
     }
 
-    const room = await this._roomInventory.getRoom(reservation.roomId);
     const dateCheck = bookingDatesBeforeCurrentDate(reservation.bookingDates);
 
     if (targetStatus === 'approved') {
@@ -41,10 +40,9 @@ class ReservationAdminService {
       if (dateCheck.isAnyDateInPast) {
         throw new Error('Sorry! This booking cannot be `approved` because of booking data is past');
       }
+      await this._roomInventory.setStatus(reservation.roomId, 'booked');
       reservation.markApproved();
-      const saved = await this._reservationRepo.save(reservation);
-      await this._roomInventory.setStatus(room.id, 'booked');
-      return saved;
+      return this._reservationRepo.save(reservation);
     }
 
     if (targetStatus === 'rejected') {
@@ -62,10 +60,9 @@ class ReservationAdminService {
       if (!dateCheck.isAnyDateInPast) {
         throw new Error('Sorry! This booking cannot be `in-reviews` because of booking data is not feature');
       }
+      await this._roomInventory.setStatus(reservation.roomId, 'available');
       reservation.status = 'in-reviews';
-      const saved = await this._reservationRepo.save(reservation);
-      await this._roomInventory.setStatus(room.id, 'available');
-      return saved;
+      return this._reservationRepo.save(reservation);
     }
 
     throw new Error(

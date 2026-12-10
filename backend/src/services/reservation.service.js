@@ -115,6 +115,12 @@ class ReservationService {
     if (!reservation) {
       throw new Error(`Reservation not found: ${reservationId}`);
     }
+    if (options.guestId && reservation.guestId !== 'unknown' && reservation.guestId !== String(options.guestId)) {
+      throw new Error(`Reservation not found: ${reservationId}`);
+    }
+    if (options.pendingOnly && reservation.status !== 'pending') {
+      throw new Error('This booking cannot be `cancel` as it is no longer in the `pending` status');
+    }
 
     this._cancellationPolicy.assertCanCancel(reservation, options.now || new Date());
     const refund = await this._refundIfPaid(reservation.id, options);
