@@ -19,7 +19,7 @@ The SDS deck illustrates interfaces using Java-style `interface` syntax (Slide 8
 
 | Layer | Location | Responsibility | Dependency Rule |
 | :--- | :--- | :--- | :--- |
-| **Presentation** | `backend/src/routes/`, `backend/src/controllers/` | HTTP parsing, auth middleware, response DTO formatting. Note: `auth.controllers.js` and `user.controllers.js` stay unchanged because their JWT and profile behaviour is already isolated and preserved. | Depends only on Service interfaces (Stage E2) |
+| **Presentation** | `backend/src/routes/`, `backend/src/controllers/` | HTTP parsing, auth middleware, response DTO formatting. Note: `auth.controllers.js` and `user.controllers.js` stay unchanged (they still write directly to Mongoose models, so `cacheTtlMs` defaults to `0` to prevent stale reads). | Depends only on Service interfaces (`room.controllers.js` & `booking.controllers.js` rewired via `container.js`) |
 | **Application / Service** | `backend/src/services/` | Use-case orchestration (`ReservationService`, `AvailabilityService`, `PricingService`, `BillingService`, `RoomInventoryService`, `GuestService`, `AuthService`, `NotificationService`) | Depends on Domain + Repository contracts |
 | **Domain** | `backend/src/domain/` | Plain-JS entities (`Room`, `Guest`, `Reservation`, `Invoice`), policies (`PricingPolicy`, `CancellationPolicy`), `PaymentGateway` contract | Depends only on `shared/` and `configs/` (zero Mongoose/Express) |
 | **Persistence** | `backend/src/repositories/` | `RoomRepository`, `ReservationRepository`, `GuestRepository`, plus `CachingRepositoryDecorator` & `LoggingRepositoryDecorator` | Repositories wrap Mongoose models; decorators depend only on `Repository` & `Logger` |
@@ -64,3 +64,10 @@ The SDS deck illustrates interfaces using Java-style `interface` syntax (Slide 8
 - **Current implementation**: `ReservationService._withRoomLock(roomId, task)` uses an in-process per-room async mutex (released in a `finally` block) to serialize concurrent `reserve()` calls for the same room, re-checking `AvailabilityService.isAvailable()` inside the critical section and rolling back pending reservations if payment fails.
 - **Limitation**: An in-process lock only coordinates requests within a single Node.js process; it does not prevent double booking across multiple horizontal server instances.
 - **Production alternative**: Enforce atomicity at the database layer using a **MongoDB conditional write** (e.g., `findOneAndUpdate` with a non-overlapping date predicate) or a **unique compound index / multi-document transaction** on `(roomId, date)` slots.
+
+---
+
+## 5. Intentional Behaviour Changes & Analysis Links (`docs/ANALYSIS.md`)
+
+- **Date-Overlap Availability (`placedBookingOrder`)**: As identified in [ANALYSIS.md](./ANALYSIS.md), the upstream `placedBookingOrder` rejected any room with `room_status === 'booked'` regardless of dates. In Stage E2b, `placedBookingOrder` delegates to `ReservationService.reserve(..., { chargePayment: false })` and `AvailabilityService.isAvailable()`, so availability is decided by half-open `[start, end)` date-range overlap (ignoring cancelled/rejected bookings). `room_status === 'unavailable'` is still rejected, and `room_status` updates (`booked` on approve, `available` on `in-reviews`) are preserved for frontend/admin compatibility.
+- **Self-Cancellation Window (`cancelSelfBookingOrder`)**: Upstream `cancelSelfBookingOrder` had no cancellation time window and only allowed cancelling `'pending'` bookings. `CancellationPolicy` supports a configurable `cancellationWindowHours` before check-in for `'pending'` and `'approved'` bookings; legacy `'pending'`-only behaviour is preserved until explicitly switched over.
