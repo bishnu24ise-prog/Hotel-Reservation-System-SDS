@@ -93,12 +93,21 @@ class RoomRepository extends Repository {
   async save(entity) {
     const payload = this._toPersistence(entity);
     if (entity.id) {
-      const updated = await this._model.findByIdAndUpdate(
-        entity.id,
-        payload,
-        { new: true, runValidators: true }
-      );
-      return this._toDomain(updated);
+      if (typeof this._model.findByIdAndUpdate === 'function') {
+        const updated = await this._model.findByIdAndUpdate(
+          entity.id,
+          payload,
+          { new: true, runValidators: true }
+        );
+        return this._toDomain(updated);
+      }
+      const doc = await this._model.findById(entity.id);
+      if (!doc) return null;
+      Object.assign(doc, payload);
+      if (typeof doc.save === 'function') {
+        await doc.save({ validateBeforeSave: false });
+      }
+      return this._toDomain(doc);
     }
     const created = await this._model.create(payload);
     return this._toDomain(created);

@@ -74,7 +74,9 @@ class ReservationRepository extends Repository {
   }
 
   async findById(id) {
-    const doc = await this._model.findById(id);
+    const doc = typeof this._model.findById === 'function'
+      ? await this._model.findById(id)
+      : await this._model.findOne({ _id: id });
     return this._toDomain(doc);
   }
 
@@ -92,15 +94,45 @@ class ReservationRepository extends Repository {
     return docs.map((doc) => this._toDomain(doc));
   }
 
+  async searchWithDetails(criteria = {}) {
+    const query = {};
+    if (criteria.id) query._id = criteria.id;
+    if (criteria.roomId) query.room_id = criteria.roomId;
+    if (criteria.guestId) query.booking_by = criteria.guestId;
+    if (criteria.status) query.booking_status = criteria.status;
+
+    let cursor = this._model.find(query);
+    if (cursor && typeof cursor.populate === 'function') {
+      cursor = cursor
+        .populate('room_id')
+        .populate('booking_by')
+        .populate({ path: 'reviews', populate: { path: 'user_id', model: 'Users' } });
+    }
+    const docs = await cursor;
+    return docs.map((doc) => ({
+      reservation: this._toDomain(doc),
+      raw: typeof doc.toObject === 'function' ? doc.toObject() : doc
+    }));
+  }
+
   async save(entity) {
     const payload = this._toPersistence(entity);
     if (entity.id) {
-      const updated = await this._model.findByIdAndUpdate(
-        entity.id,
-        payload,
-        { new: true, runValidators: false }
-      );
-      return this._toDomain(updated);
+      if (typeof this._model.findByIdAndUpdate === 'function') {
+        const updated = await this._model.findByIdAndUpdate(
+          entity.id,
+          payload,
+          { new: true, runValidators: false }
+        );
+        return this._toDomain(updated);
+      }
+      const doc = await this._model.findOne({ _id: entity.id });
+      if (!doc) return null;
+      Object.assign(doc, payload);
+      if (typeof doc.save === 'function') {
+        await doc.save({ validateBeforeSave: false });
+      }
+      return this._toDomain(doc);
     }
     const created = await this._model.create(payload);
     return this._toDomain(created);

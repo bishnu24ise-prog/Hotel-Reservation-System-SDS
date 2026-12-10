@@ -82,6 +82,10 @@ class CachingRepositoryDecorator extends Repository {
     return results;
   }
 
+  async searchWithDetails(criteria = {}) {
+    return this._inner.searchWithDetails(criteria);
+  }
+
   async save(entity) {
     const saved = await this._inner.save(entity);
     this.invalidateAll();

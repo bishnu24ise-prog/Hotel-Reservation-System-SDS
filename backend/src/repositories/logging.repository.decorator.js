@@ -48,6 +48,18 @@ class LoggingRepositoryDecorator extends Repository {
     }
   }
 
+  async searchWithDetails(criteria = {}) {
+    this._logger.debug(`${this._name}.searchWithDetails`, { criteria });
+    try {
+      const results = await this._inner.searchWithDetails(criteria);
+      this._logger.info(`${this._name}.searchWithDetails completed`, { count: results.length });
+      return results;
+    } catch (error) {
+      this._logger.error(`${this._name}.searchWithDetails failed`, { criteria, error: error.message });
+      throw error;
+    }
+  }
+
   async save(entity) {
     this._logger.info(`${this._name}.save`, { id: entity && entity.id });
     try {
