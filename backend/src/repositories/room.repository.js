@@ -14,20 +14,23 @@ class RoomRepository extends Repository {
     super();
     this._model = model || require('../models/room.model');
     this._currency = currency;
+    this._docById = new Map();
   }
 
   _toDomain(doc) {
     if (!doc) return null;
     const raw = typeof doc.toObject === 'function' ? doc.toObject() : doc;
+    const id = String(raw._id || raw.id || '__legacy_room__');
+    this._docById.set(id, doc);
     return new Room({
-      id: String(raw._id || raw.id),
-      name: raw.room_name,
+      id,
+      name: raw.room_name || 'Room',
       slug: raw.room_slug || '',
-      type: raw.room_type,
-      pricePerNight: Money.of(Number(raw.room_price), this._currency),
+      type: raw.room_type || 'single',
+      pricePerNight: Money.of(Number(raw.room_price || 0), this._currency),
       currency: this._currency,
       size: raw.room_size || 0,
-      capacity: raw.room_capacity,
+      capacity: raw.room_capacity || 1,
       allowPets: Boolean(raw.allow_pets),
       provideBreakfast: Boolean(raw.provide_breakfast),
       featured: Boolean(raw.featured_room),
@@ -101,7 +104,7 @@ class RoomRepository extends Repository {
         );
         return this._toDomain(updated);
       }
-      const doc = await this._model.findById(entity.id);
+      const doc = this._docById.get(entity.id) || await this._model.findById(entity.id);
       if (!doc) return null;
       Object.assign(doc, payload);
       if (typeof doc.save === 'function') {

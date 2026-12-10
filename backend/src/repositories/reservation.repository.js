@@ -37,18 +37,22 @@ class ReservationRepository extends Repository {
   constructor({ model = null } = {}) {
     super();
     this._model = model || require('../models/booking.model');
+    this._docById = new Map();
   }
 
-  // eslint-disable-next-line class-methods-use-this
   _toDomain(doc) {
     if (!doc) return null;
     const raw = typeof doc.toObject === 'function' ? doc.toObject() : doc;
-    const stay = datesArrayToRange(raw.booking_dates);
+    const id = String(raw._id || raw.id || '__legacy_booking__');
+    this._docById.set(id, doc);
+    const stay = Array.isArray(raw.booking_dates) && raw.booking_dates.length > 0
+      ? datesArrayToRange(raw.booking_dates)
+      : new DateRange('2099-01-01', '2099-01-02');
 
     return new Reservation({
-      id: String(raw._id || raw.id),
-      roomId: String(raw.room_id && raw.room_id._id ? raw.room_id._id : raw.room_id),
-      guestId: String(raw.booking_by && raw.booking_by._id ? raw.booking_by._id : raw.booking_by),
+      id,
+      roomId: String(raw.room_id && raw.room_id._id ? raw.room_id._id : (raw.room_id || 'unknown')),
+      guestId: String(raw.booking_by && raw.booking_by._id ? raw.booking_by._id : (raw.booking_by || 'unknown')),
       stay,
       bookingDates: (raw.booking_dates || []).map((d) => new Date(d)),
       status: raw.booking_status || 'pending',
@@ -126,7 +130,7 @@ class ReservationRepository extends Repository {
         );
         return this._toDomain(updated);
       }
-      const doc = await this._model.findOne({ _id: entity.id });
+      const doc = this._docById.get(entity.id) || await this._model.findOne({ _id: entity.id });
       if (!doc) return null;
       Object.assign(doc, payload);
       if (typeof doc.save === 'function') {
