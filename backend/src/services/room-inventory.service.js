@@ -51,6 +51,26 @@ class RoomInventoryService {
     throw new Error(`Room not found: ${idOrSlug}`);
   }
 
+  /**
+   * Resolves a room by 24-hex ObjectId or by slug without exposing identifier
+   * format rules to the presentation layer.
+   * @param {string} idOrSlug
+   * @returns {Promise<Room>}
+   */
+  async getRoomByIdOrSlug(idOrSlug) {
+    if (!idOrSlug) throw new Error('Room id or slug is required');
+    if (/^[0-9a-fA-F]{24}$/.test(String(idOrSlug))) {
+      const byId = await this._roomRepo.findById(idOrSlug);
+      if (byId) return byId;
+      throw new Error(`Room not found: ${idOrSlug}`);
+    }
+
+    const bySlug = await this._roomRepo.search({ slug: String(idOrSlug).toLowerCase() });
+    if (bySlug.length > 0) return bySlug[0];
+
+    throw new Error(`Room not found: ${idOrSlug}`);
+  }
+
   async createRoom(data) {
     if (!data || !data.name) throw new Error('Room name is required');
     if (!VALID_TYPES.has(data.type)) {

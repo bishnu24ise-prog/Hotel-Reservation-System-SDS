@@ -173,17 +173,7 @@ exports.getRoomsList = async (req, res) => {
 exports.getRoomByIdOrSlugName = async (req, res) => {
   try {
     const service = getRoomInventoryService();
-    let room = null;
-    if (/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
-      room = await service.getRoom(req.params.id);
-    } else {
-      const matches = await service.list({ slug: String(req.params.id).toLowerCase() });
-      room = matches[0] || null;
-    }
-
-    if (!room) {
-      return res.status(404).json(errorResponse(4, 'UNKNOWN ACCESS', 'Room does not exist'));
-    }
+    const room = await service.getRoomByIdOrSlug(req.params.id);
 
     res.status(200).json(successResponse(
       0,
