@@ -7,21 +7,122 @@
  *
  */
 
-const Room = require('../models/room.model');
-const Booking = require('../models/booking.model');
 const { errorResponse, successResponse } = require('../configs/app.response');
-const MyQueryHelper = require('../configs/api.feature');
-const { bookingDatesBeforeCurrentDate } = require('../lib/booking.dates.validator');
+const { createContainer } = require('../container');
+const { DateRange, toUtcMidnight } = require('../shared/date-range');
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+let cachedContainer = null;
+const getServices = () => {
+  if (!cachedContainer) {
+    cachedContainer = createContainer();
+  }
+  return cachedContainer.services;
+};
+
+const bookingDatesToRange = (dates) => {
+  if (!Array.isArray(dates) || dates.length === 0) {
+    throw new Error('Please provide valid future dates for `booking_dates`');
+  }
+  const normalized = dates.map((d) => toUtcMidnight(d).getTime()).sort((a, b) => a - b);
+  return new DateRange(new Date(normalized[0]), new Date(normalized[normalized.length - 1] + MS_PER_DAY));
+};
+
+const mapBookingDocToDto = (data) => {
+  const baseUrl = process.env.APP_BASE_URL || '';
+  return {
+    id: data?.id || data?._id,
+    booking_dates: data?.booking_dates,
+    booking_status: data?.booking_status,
+    reviews: !data?.reviews ? null : {
+      id: data?.reviews.id,
+      room_id: data?.reviews.room_id,
+      booking_id: data?.reviews.booking_id,
+      rating: data?.reviews.rating,
+      message: data?.reviews.message,
+      reviews_by: {
+        id: data?.reviews?.user_id?._id,
+        userName: data?.reviews?.user_id?.userName,
+        fullName: data?.reviews?.user_id?.fullName,
+        email: data?.reviews?.user_id?.email,
+        phone: data?.reviews?.user_id?.phone,
+        avatar: baseUrl + data?.reviews?.user_id?.avatar,
+        gender: data?.reviews?.user_id?.gender,
+        dob: data?.reviews?.user_id?.dob,
+        address: data?.reviews?.user_id?.address,
+        role: data?.reviews?.user_id?.role,
+        verified: data?.reviews?.user_id?.verified,
+        status: data?.reviews?.user_id?.status,
+        createdAt: data?.reviews?.user_id?.createdAt,
+        updatedAt: data?.reviews?.user_id?.updatedAt
+      },
+      created_at: data?.reviews?.createdAt,
+      updated_at: data?.reviews?.updatedAt
+    },
+    booking_by: {
+      id: data?.booking_by?._id,
+      userName: data?.booking_by?.userName,
+      fullName: data?.booking_by?.fullName,
+      email: data?.booking_by?.email,
+      phone: data?.booking_by?.phone,
+      avatar: baseUrl + data?.booking_by?.avatar,
+      gender: data?.booking_by?.gender,
+      dob: data?.booking_by?.dob,
+      address: data?.booking_by?.address,
+      role: data?.booking_by?.role,
+      verified: data?.booking_by?.verified,
+      status: data?.booking_by?.status,
+      createdAt: data?.booking_by?.createdAt,
+      updatedAt: data?.booking_by?.updatedAt
+    },
+    room: {
+      id: data?.room_id?._id,
+      room_name: data?.room_id?.room_name,
+      room_slug: data?.room_id?.room_slug,
+      room_type: data?.room_id?.room_type,
+      room_price: data?.room_id?.room_price,
+      room_size: data?.room_id?.room_size,
+      room_capacity: data?.room_id?.room_capacity,
+      allow_pets: data?.room_id?.allow_pets,
+      provide_breakfast: data?.room_id?.provide_breakfast,
+      featured_room: data?.room_id?.featured_room,
+      room_description: data?.room_id?.room_description,
+      room_status: data?.room_id?.room_status,
+      extra_facilities: data?.room_id?.extra_facilities,
+      room_images: data?.room_id?.room_images?.map(
+        (img) => ({ url: baseUrl + img.url })
+      )
+    },
+    created_at: data?.createdAt,
+    updated_at: data?.updatedAt
+  };
+};
+
+const paginateMappedBookings = (rows, query = {}) => {
+  const sorted = [...rows].sort((a, b) => {
+    const tA = new Date(a.created_at || 0).getTime();
+    const tB = new Date(b.created_at || 0).getTime();
+    return query.sort === 'desc' ? tB - tA : tA - tB;
+  });
+  const page = query.page ? parseInt(query.page, 10) : 1;
+  const limit = query.limit ? parseInt(query.limit, 10) : 1000;
+  const start = (page - 1) * limit;
+  const sliced = sorted.slice(start, start + limit);
+
+  return {
+    rows: sliced,
+    total_rows: rows.length,
+    response_rows: sliced.length,
+    total_page: Math.ceil(rows.length / limit),
+    current_page: page
+  };
+};
 
 // TODO: controller for placed booking order
 exports.placedBookingOrder = async (req, res) => {
   try {
-    // finding by room id
-    let myRoom = null;
-
-    if (/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
-      myRoom = await Room.findById(req.params.id);
-    } else {
+    if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
       return res.status(400).json(errorResponse(
         1,
         'FAILED',
@@ -29,17 +130,16 @@ exports.placedBookingOrder = async (req, res) => {
       ));
     }
 
-    // check room available
-    if (!myRoom) {
-      return res.status(404).json(errorResponse(
-        4,
-        'UNKNOWN ACCESS',
-        'Room does not exist'
-      ));
+    const { roomInventoryService, reservationService } = getServices();
+
+    let room;
+    try {
+      room = await roomInventoryService.getRoomByIdOrSlug(req.params.id);
+    } catch (lookupErr) {
+      return res.status(404).json(errorResponse(4, 'UNKNOWN ACCESS', 'Room does not exist'));
     }
 
-    // check room status is`unavailable`
-    if (myRoom.room_status === 'unavailable') {
+    if (room.status === 'unavailable') {
       return res.status(400).json(errorResponse(
         1,
         'FAILED',
@@ -47,26 +147,39 @@ exports.placedBookingOrder = async (req, res) => {
       ));
     }
 
-    // check room status is `booked`
-    if (myRoom.room_status === 'booked') {
-      return res.status(400).json(errorResponse(
-        1,
-        'FAILED',
-        'Sorry! Current your sleeted already booked. Please try again later'
-      ));
+    let stay;
+    try {
+      stay = bookingDatesToRange(req.body.booking_dates);
+    } catch (dateErr) {
+      return res.status(400).json(errorResponse(1, 'FAILED', dateErr.message));
     }
 
-    // prepared user provided data to store database
-    const data = {
-      room_id: req.params.id,
-      booking_dates: req.body.booking_dates,
-      booking_by: req.user.id
+    let result;
+    try {
+      result = await reservationService.reserve(req.user.id, req.params.id, stay, {
+        chargePayment: false,
+        bookingDates: req.body.booking_dates
+      });
+    } catch (reserveErr) {
+      if (reserveErr.message && reserveErr.message.includes('unavailable')) {
+        return res.status(400).json(errorResponse(
+          1,
+          'FAILED',
+          'Sorry! Current your sleeted room is already booked for the selected dates'
+        ));
+      }
+      throw reserveErr;
+    }
+
+    const booking = {
+      _id: result.reservation.id,
+      room_id: result.reservation.roomId,
+      booking_dates: result.reservation.bookingDates,
+      booking_status: result.reservation.status,
+      booking_by: result.reservation.guestId,
+      createdAt: result.reservation.createdAt
     };
 
-    // save room data in database
-    const booking = await Booking.create(data);
-
-    // success response with register new user
     res.status(201).json(successResponse(
       0,
       'SUCCESS',
@@ -74,27 +187,17 @@ exports.placedBookingOrder = async (req, res) => {
       booking
     ));
   } catch (error) {
-    res.status(500).json(errorResponse(
-      2,
-      'SERVER SIDE ERROR',
-      error
-    ));
+    res.status(500).json(errorResponse(2, 'SERVER SIDE ERROR', error));
   }
 };
 
 // TODO: controller for get all specific user booking order
 exports.getBookingOrderByUserId = async (req, res) => {
   try {
-    const myBooking = await Booking.find({ booking_by: req.user.id })
-      .populate('room_id')
-      .populate('booking_by')
-      .populate({
-        path: 'reviews',
-        populate: { path: 'user_id', model: 'Users' }
-      });
+    const { reservationQueryService } = getServices();
+    const details = await reservationQueryService.listWithDetails({ guestId: req.user.id });
 
-    // if no bookings found for the user id, return an error response
-    if (!myBooking || myBooking.length === 0) {
+    if (!details || details.length === 0) {
       return res.status(404).json(errorResponse(
         4,
         'UNKNOWN ACCESS',
@@ -102,116 +205,22 @@ exports.getBookingOrderByUserId = async (req, res) => {
       ));
     }
 
-    // filtering booking orders based on different types query
-    const bookingQuery = new MyQueryHelper(Booking.find({ booking_by: req.user.id })
-      .populate('room_id')
-      .populate('booking_by')
-      .populate(
-        { path: 'reviews', populate: { path: 'user_id', model: 'Users' } }
-      ), req.query)
-      .sort()
-      .paginate();
-    const findBooking = await bookingQuery.query;
-
-    const mapperBooking = findBooking?.map((data) => ({
-      id: data?.id,
-      booking_dates: data?.booking_dates,
-      booking_status: data?.booking_status,
-      reviews: !data?.reviews ? null : {
-        id: data?.reviews.id,
-        room_id: data?.reviews.room_id,
-        booking_id: data?.reviews.booking_id,
-        rating: data?.reviews.rating,
-        message: data?.reviews.message,
-        reviews_by: {
-          id: data?.reviews?.user_id?._id,
-          userName: data?.reviews?.user_id?.userName,
-          fullName: data?.reviews?.user_id?.fullName,
-          email: data?.reviews?.user_id?.email,
-          phone: data?.reviews?.user_id?.phone,
-          avatar: process.env.APP_BASE_URL + data?.reviews?.user_id?.avatar,
-          gender: data?.reviews?.user_id?.gender,
-          dob: data?.reviews?.user_id?.dob,
-          address: data?.reviews?.user_id?.address,
-          role: data?.reviews?.user_id?.role,
-          verified: data?.reviews?.user_id?.verified,
-          status: data?.reviews?.user_id?.status,
-          createdAt: data?.reviews?.user_id?.createdAt,
-          updatedAt: data?.reviews?.user_id?.updatedAt
-        },
-        created_at: data?.reviews?.createdAt,
-        updated_at: data?.reviews?.updatedAt
-      },
-      booking_by: {
-        id: data?.booking_by?._id,
-        userName: data?.booking_by?.userName,
-        fullName: data?.booking_by?.fullName,
-        email: data?.booking_by?.email,
-        phone: data?.booking_by?.phone,
-        avatar: process.env.APP_BASE_URL + data?.booking_by?.avatar,
-        gender: data?.booking_by?.gender,
-        dob: data?.booking_by?.dob,
-        address: data?.booking_by?.address,
-        role: data?.booking_by?.role,
-        verified: data?.booking_by?.verified,
-        status: data?.booking_by?.status,
-        createdAt: data?.booking_by?.createdAt,
-        updatedAt: data?.booking_by?.updatedAt
-      },
-      room: {
-        id: data?.room_id?._id,
-        room_name: data?.room_id?.room_name,
-        room_slug: data?.room_id?.room_slug,
-        room_type: data?.room_id?.room_type,
-        room_price: data?.room_id?.room_price,
-        room_size: data?.room_id?.room_size,
-        room_capacity: data?.room_id?.room_capacity,
-        allow_pets: data?.room_id?.allow_pets,
-        provide_breakfast: data?.room_id?.provide_breakfast,
-        featured_room: data?.room_id?.featured_room,
-        room_description: data?.room_id?.room_description,
-        room_status: data?.room_id?.room_status,
-        extra_facilities: data?.room_id?.extra_facilities,
-        room_images: data?.room_id?.room_images?.map(
-          (img) => ({ url: process.env.APP_BASE_URL + img.url })
-        )
-      },
-      created_at: data?.createdAt,
-      updated_at: data?.updatedAt
-    }));
-
-    // success response with the booking list
+    const mapped = details.map((item) => mapBookingDocToDto(item.raw));
     res.status(200).json(successResponse(
       0,
       'SUCCESS',
       'Booking list retrieved successful',
-      {
-        rows: mapperBooking,
-        total_rows: myBooking.length,
-        response_rows: findBooking.length,
-        total_page: req?.query?.keyword ? Math.ceil(findBooking.length / req.query.limit) : Math.ceil(myBooking.length / req.query.limit),
-        current_page: req?.query?.page ? parseInt(req.query.page, 10) : 1
-      }
+      paginateMappedBookings(mapped, req.query)
     ));
   } catch (error) {
-    res.status(500).json(errorResponse(
-      2,
-      'SERVER SIDE ERROR',
-      error
-    ));
+    res.status(500).json(errorResponse(2, 'SERVER SIDE ERROR', error));
   }
 };
 
 // TODO: controller for cancel self booking order
 exports.cancelSelfBookingOrder = async (req, res) => {
   try {
-    // finding by room id
-    let booking = null;
-
-    if (/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
-      // find the booking by id and check if the booking_by user id matches the authenticated user id
-      booking = await Booking.findOne({ _id: req.params.id, booking_by: req.user.id });
-    } else {
+    if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
       return res.status(400).json(errorResponse(
         1,
         'FAILED',
@@ -219,57 +228,51 @@ exports.cancelSelfBookingOrder = async (req, res) => {
       ));
     }
 
-    // if booking not found or user is not authorized to cancel this booking, return an error response
-    if (!booking) {
-      return res.status(404).json(errorResponse(
-        4,
-        'UNKNOWN ACCESS',
-        'Booking not found or you are not authorized to cancel this booking'
-      ));
+    const { reservationService } = getServices();
+
+    let reservation;
+    try {
+      // Preserving original pending-only cancellation rule until cancellation-window change is approved.
+      ({ reservation } = await reservationService.cancel(req.params.id, {
+        guestId: req.user.id,
+        pendingOnly: true,
+        now: new Date(0)
+      }));
+    } catch (cancelErr) {
+      if (cancelErr.message && cancelErr.message.startsWith('Reservation not found')) {
+        return res.status(404).json(errorResponse(
+          4,
+          'UNKNOWN ACCESS',
+          'Booking not found or you are not authorized to cancel this booking'
+        ));
+      }
+      return res.status(400).json(errorResponse(1, 'FAILED', cancelErr.message));
     }
 
-    // if booking status is not 'pending', return an error response
-    if (booking.booking_status !== 'pending') {
-      return res.status(400).json(errorResponse(
-        1,
-        'FAILED',
-        'This booking cannot be `cancel` as it is no longer in the `pending` status'
-      ));
-    }
-
-    // update the booking status to 'cancel'
-    booking.booking_status = 'cancel';
-    await booking.save({ validateBeforeSave: false });
-
-    // success response after canceling the booking
     res.status(200).json(successResponse(
       0,
       'SUCCESS',
       'Booking order has been canceled successful',
-      booking
+      {
+        _id: reservation.id,
+        room_id: reservation.roomId,
+        booking_dates: reservation.bookingDates,
+        booking_status: reservation.status,
+        booking_by: reservation.guestId
+      }
     ));
   } catch (error) {
-    res.status(500).json(errorResponse(
-      2,
-      'SERVER SIDE ERROR',
-      error
-    ));
+    res.status(500).json(errorResponse(2, 'SERVER SIDE ERROR', error));
   }
 };
 
 // TODO: controller for get all booking order by admin
 exports.getBookingOrderForAdmin = async (req, res) => {
   try {
-    const myBooking = await Booking.find()
-      .populate('room_id')
-      .populate('booking_by')
-      .populate({
-        path: 'reviews',
-        populate: { path: 'user_id', model: 'Users' }
-      });
+    const { reservationQueryService } = getServices();
+    const details = await reservationQueryService.listWithDetails({});
 
-    // if no bookings found for the user id, return an error response
-    if (!myBooking || myBooking.length === 0) {
+    if (!details || details.length === 0) {
       return res.status(404).json(errorResponse(
         4,
         'UNKNOWN ACCESS',
@@ -277,116 +280,22 @@ exports.getBookingOrderForAdmin = async (req, res) => {
       ));
     }
 
-    // filtering booking orders based on different types query
-    const bookingQuery = new MyQueryHelper(Booking.find()
-      .populate('room_id')
-      .populate('booking_by')
-      .populate(
-        { path: 'reviews', populate: { path: 'user_id', model: 'Users' } }
-      ), req.query)
-      .sort()
-      .paginate();
-    const findBooking = await bookingQuery.query;
-
-    const mapperBooking = findBooking?.map((data) => ({
-      id: data?.id,
-      booking_dates: data?.booking_dates,
-      booking_status: data?.booking_status,
-      reviews: !data?.reviews ? null : {
-        id: data?.reviews.id,
-        room_id: data?.reviews.room_id,
-        booking_id: data?.reviews.booking_id,
-        rating: data?.reviews.rating,
-        message: data?.reviews.message,
-        reviews_by: {
-          id: data?.reviews?.user_id?._id,
-          userName: data?.reviews?.user_id?.userName,
-          fullName: data?.reviews?.user_id?.fullName,
-          email: data?.reviews?.user_id?.email,
-          phone: data?.reviews?.user_id?.phone,
-          avatar: process.env.APP_BASE_URL + data?.reviews?.user_id?.avatar,
-          gender: data?.reviews?.user_id?.gender,
-          dob: data?.reviews?.user_id?.dob,
-          address: data?.reviews?.user_id?.address,
-          role: data?.reviews?.user_id?.role,
-          verified: data?.reviews?.user_id?.verified,
-          status: data?.reviews?.user_id?.status,
-          createdAt: data?.reviews?.user_id?.createdAt,
-          updatedAt: data?.reviews?.user_id?.updatedAt
-        },
-        created_at: data?.reviews?.createdAt,
-        updated_at: data?.reviews?.updatedAt
-      },
-      booking_by: {
-        id: data?.booking_by?._id,
-        userName: data?.booking_by?.userName,
-        fullName: data?.booking_by?.fullName,
-        email: data?.booking_by?.email,
-        phone: data?.booking_by?.phone,
-        avatar: process.env.APP_BASE_URL + data?.booking_by?.avatar,
-        gender: data?.booking_by?.gender,
-        dob: data?.booking_by?.dob,
-        address: data?.booking_by?.address,
-        role: data?.booking_by?.role,
-        verified: data?.booking_by?.verified,
-        status: data?.booking_by?.status,
-        createdAt: data?.booking_by?.createdAt,
-        updatedAt: data?.booking_by?.updatedAt
-      },
-      room: {
-        id: data?.room_id?._id,
-        room_name: data?.room_id?.room_name,
-        room_slug: data?.room_id?.room_slug,
-        room_type: data?.room_id?.room_type,
-        room_price: data?.room_id?.room_price,
-        room_size: data?.room_id?.room_size,
-        room_capacity: data?.room_id?.room_capacity,
-        allow_pets: data?.room_id?.allow_pets,
-        provide_breakfast: data?.room_id?.provide_breakfast,
-        featured_room: data?.room_id?.featured_room,
-        room_description: data?.room_id?.room_description,
-        room_status: data?.room_id?.room_status,
-        extra_facilities: data?.room_id?.extra_facilities,
-        room_images: data?.room_id?.room_images?.map(
-          (img) => ({ url: process.env.APP_BASE_URL + img.url })
-        )
-      },
-      created_at: data?.createdAt,
-      updated_at: data?.updatedAt
-    }));
-
-    // success response with the booking list
+    const mapped = details.map((item) => mapBookingDocToDto(item.raw));
     res.status(200).json(successResponse(
       0,
       'SUCCESS',
       'Booking list retrieved successful',
-      {
-        rows: mapperBooking,
-        total_rows: myBooking.length,
-        response_rows: findBooking.length,
-        total_page: req?.query?.keyword ? Math.ceil(findBooking.length / req.query.limit) : Math.ceil(myBooking.length / req.query.limit),
-        current_page: req?.query?.page ? parseInt(req.query.page, 10) : 1
-      }
+      paginateMappedBookings(mapped, req.query)
     ));
   } catch (error) {
-    res.status(500).json(errorResponse(
-      2,
-      'SERVER SIDE ERROR',
-      error
-    ));
+    res.status(500).json(errorResponse(2, 'SERVER SIDE ERROR', error));
   }
 };
 
 // TODO: controller for updated booking order by admin
 exports.updatedBookingOrderByAdmin = async (req, res) => {
   try {
-    // finding by room by room id
-    let booking = null;
-
-    if (/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
-      // find the booking by id and check if the booking_by user id matches the authenticated user id
-      booking = await Booking.findOne({ _id: req.params.id });
-    } else {
+    if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
       return res.status(400).json(errorResponse(
         1,
         'FAILED',
@@ -394,131 +303,38 @@ exports.updatedBookingOrderByAdmin = async (req, res) => {
       ));
     }
 
-    // if booking not found or user is not authorized to cancel this booking, return an error response
-    if (!booking) {
-      return res.status(404).json(errorResponse(
-        4,
-        'UNKNOWN ACCESS',
-        'Booking not found or you are not authorized to cancel this booking'
-      ));
-    }
-
-    // check `booking_status` filed exits
     if (!req.body.booking_status) {
-      return res.status(400).json(errorResponse(
-        1,
-        'FAILED',
-        '`booking_status` filed is required'
-      ));
+      return res.status(400).json(errorResponse(1, 'FAILED', '`booking_status` filed is required'));
     }
 
-    // finding by room by room id
-    let myRoom = null;
+    const { reservationAdminService } = getServices();
 
-    if (/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
-      myRoom = await Room.findById(booking.room_id);
-    } else {
-      return res.status(400).json(errorResponse(
-        1,
-        'FAILED',
-        'Something went wrong. Probably room id missing/incorrect'
-      ));
+    let updated;
+    try {
+      updated = await reservationAdminService.updateStatus(req.params.id, req.body.booking_status);
+    } catch (err) {
+      if (err.message && (err.message.startsWith('Reservation not found') || err.message.startsWith('Room not found'))) {
+        const msg = err.message.startsWith('Room not found')
+          ? 'Room does not exist'
+          : 'Booking not found or you are not authorized to cancel this booking';
+        return res.status(404).json(errorResponse(4, 'UNKNOWN ACCESS', msg));
+      }
+      return res.status(400).json(errorResponse(1, 'FAILED', err.message));
     }
 
-    // check room available
-    if (!myRoom) {
-      return res.status(404).json(errorResponse(
-        4,
-        'UNKNOWN ACCESS',
-        'Room does not exist'
-      ));
-    }
-
-    // handle update booking status
-    switch (req.body.booking_status) {
-      case 'approved':
-        if (booking.booking_status === 'pending') {
-          if (!bookingDatesBeforeCurrentDate(booking?.booking_dates).isAnyDateInPast) {
-            // update the booking status to `approved`
-            booking.booking_status = 'approved';
-            await booking.save({ validateBeforeSave: false });
-
-            // update the room status to 'booked'
-            myRoom.room_status = 'booked';
-            await myRoom.save({ validateBeforeSave: false });
-          } else {
-            return res.status(400).json(errorResponse(
-              1,
-              'FAILED',
-              'Sorry! This booking cannot be `approved` because of booking data is past'
-            ));
-          }
-        } else {
-          return res.status(400).json(errorResponse(
-            1,
-            'FAILED',
-            'This booking cannot be `approved` as it is no longer in the `pending` status'
-          ));
-        }
-        break;
-      case 'rejected':
-        if (booking.booking_status === 'pending') {
-          // update the booking status to `rejected`
-          booking.booking_status = 'rejected';
-          await booking.save({ validateBeforeSave: false });
-        } else {
-          return res.status(400).json(errorResponse(
-            1,
-            'FAILED',
-            'This booking cannot be `rejected` as it is no longer in the `pending` status'
-          ));
-        }
-        break;
-      case 'in-reviews':
-        if (booking.booking_status === 'approved') {
-          if (bookingDatesBeforeCurrentDate(booking?.booking_dates).isAnyDateInPast) {
-            // update the booking status to `in-reviews`
-            booking.booking_status = 'in-reviews';
-            await booking.save({ validateBeforeSave: false });
-
-            // update the room status to 'available'
-            myRoom.room_status = 'available';
-            await myRoom.save({ validateBeforeSave: false });
-          } else {
-            return res.status(400).json(errorResponse(
-              1,
-              'FAILED',
-              'Sorry! This booking cannot be `in-reviews` because of booking data is not feature'
-            ));
-          }
-        } else {
-          return res.status(400).json(errorResponse(
-            1,
-            'FAILED',
-            'This booking cannot be `in-reviews` as it is no longer in the `approved` status'
-          ));
-        }
-        break;
-      default:
-        return res.status(400).json(errorResponse(
-          1,
-          'FAILED',
-          `Your provided booking_status '${booking.booking_status}' can't match our system. Please try again using a correct booking_status`
-        ));
-    }
-
-    // success response after canceling the booking
     res.status(200).json(successResponse(
       0,
       'SUCCESS',
-      `Booking order has been '${booking.booking_status}' successful`,
-      booking
+      `Booking order has been '${updated.status}' successful`,
+      {
+        _id: updated.id,
+        room_id: updated.roomId,
+        booking_dates: updated.bookingDates,
+        booking_status: updated.status,
+        booking_by: updated.guestId
+      }
     ));
   } catch (error) {
-    res.status(500).json(errorResponse(
-      2,
-      'SERVER SIDE ERROR',
-      error
-    ));
+    res.status(500).json(errorResponse(2, 'SERVER SIDE ERROR', error));
   }
 };
