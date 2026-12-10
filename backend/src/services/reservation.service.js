@@ -73,7 +73,23 @@ class ReservationService {
         room,
         discountRate: options.discountRate ?? 0
       });
-      const pending = await this._persistPendingReservation(guestId, room.id, stay, quote.total);
+      const pending = await this._persistPendingReservation(
+        guestId,
+        room.id,
+        stay,
+        quote.total,
+        options.bookingDates
+      );
+      if (options.chargePayment === false) {
+        await this._notify('reservation.pending', guestId, {
+          reservationId: pending.id,
+          roomId: room.id,
+          stay: stay.toString(),
+          total: quote.total.toJSON()
+        });
+        return { reservation: pending, invoice: null, payment: null };
+      }
+
       const { reservation, invoice, payment } = await this._chargeAndConfirm(pending, quote, options);
       await this._notify('reservation.confirmed', guestId, {
         reservationId: reservation.id,
@@ -199,11 +215,12 @@ class ReservationService {
     }
   }
 
-  async _persistPendingReservation(guestId, roomId, stay, totalPrice) {
+  async _persistPendingReservation(guestId, roomId, stay, totalPrice, bookingDates = []) {
     const pending = new Reservation({
       roomId,
       guestId,
       stay,
+      bookingDates,
       status: 'pending',
       totalPrice
     });
