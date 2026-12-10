@@ -120,6 +120,63 @@ class RoomInventoryService {
     this._logger.info('RoomInventoryService.setStatus', { id: saved.id, status });
     return saved;
   }
+
+  async updateRoom(id, data) {
+    if (!id) throw new Error('Room id is required');
+    const existing = await this._roomRepo.findById(id);
+    if (!existing) {
+      throw new Error(`Room not found: ${id}`);
+    }
+
+    if (data.type && !VALID_TYPES.has(data.type)) {
+      throw new Error(`Invalid room type: ${data.type}`);
+    }
+    const price = data.pricePerNight !== undefined
+      ? Number(data.pricePerNight)
+      : existing.pricePerNight.getAmount();
+    if (!Number.isFinite(price) || price <= 0) {
+      throw new Error('Room pricePerNight must be a positive number');
+    }
+
+    const updated = new Room({
+      id: existing.id,
+      name: data.name !== undefined ? String(data.name).trim() : existing.name,
+      slug: data.slug !== undefined
+        ? String(data.slug).trim().toLowerCase().replace(/\s+/g, '-')
+        : existing.slug,
+      type: data.type || existing.type,
+      pricePerNight: Money.of(price, this._currency),
+      currency: this._currency,
+      size: data.size !== undefined ? Number(data.size) : existing.size,
+      capacity: data.capacity !== undefined ? Number(data.capacity) : existing.capacity,
+      allowPets: data.allowPets !== undefined ? Boolean(data.allowPets) : existing.allowPets,
+      provideBreakfast: data.provideBreakfast !== undefined
+        ? Boolean(data.provideBreakfast)
+        : existing.provideBreakfast,
+      featured: data.featured !== undefined ? Boolean(data.featured) : existing.featured,
+      description: data.description !== undefined ? data.description : existing.description,
+      extraFacilities: data.extraFacilities !== undefined
+        ? data.extraFacilities
+        : existing.extraFacilities,
+      images: data.images !== undefined ? data.images : existing.images,
+      status: data.status || existing.status
+    });
+
+    const saved = await this._roomRepo.save(updated);
+    this._logger.info('RoomInventoryService.updateRoom', { id: saved.id });
+    return saved;
+  }
+
+  async deleteRoom(id) {
+    if (!id) throw new Error('Room id is required');
+    const existing = await this._roomRepo.findById(id);
+    if (!existing) {
+      throw new Error(`Room not found: ${id}`);
+    }
+    const deleted = await this._roomRepo.deleteById(existing.id);
+    this._logger.info('RoomInventoryService.deleteRoom', { id: existing.id, deleted });
+    return { deleted, room: existing };
+  }
 }
 
 module.exports = {
