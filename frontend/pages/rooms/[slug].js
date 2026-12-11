@@ -23,7 +23,7 @@ import RoomReviewList from '../../components/utilities/RoomReviewList';
 import { getSessionToken, getSessionUser } from '../../utils/authentication';
 import notificationWithIcon from '../../utils/notification';
 
-const { publicRuntimeConfig } = getConfig();
+const { publicRuntimeConfig = {} } = getConfig() || {};
 
 function RoomPreview(props) {
   const [bookingModal, setBookingModal] = useState({ open: false, roomId: null });
@@ -100,7 +100,7 @@ function RoomPreview(props) {
                   <h6>{props?.room?.data?.allow_pets ? 'pets allowed' : 'no pets allowed'}</h6>
                   <h6>{props?.room?.data?.provide_breakfast && 'free breakfast included'}</h6>
 
-                  {props?.room?.data?.room_status === 'available' ? (
+                  {props?.room?.data?.room_status !== 'unavailable' ? (
                     <Button
                       className='btn-primary'
                       type='default'
@@ -147,8 +147,9 @@ function RoomPreview(props) {
 export async function getServerSideProps(ctx) {
   try {
     // Fetch data from the server-side API
+    const apiBaseUrl = publicRuntimeConfig?.API_BASE_URL || process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL || '';
     const response = await axios.get(
-      `${publicRuntimeConfig.API_BASE_URL}/api/v1/get-room-by-id-or-slug-name/${ctx.query.slug}`
+      `${apiBaseUrl}/api/v1/get-room-by-id-or-slug-name/${ctx.query.slug}`
     );
     const room = response?.data?.result;
 

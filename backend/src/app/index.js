@@ -8,6 +8,7 @@
  */
 
 // imports modules & dependencies
+const path = require('path');
 const express = require('express');
 const favicon = require('serve-favicon');
 const crossOrigin = require('cors');
@@ -32,6 +33,9 @@ const reviewRoute = require('../routes/review.routes');
 
 // load environment variables from .env file
 env.config();
+const { isDemoMode, applyDemoEnvDefaults } = require('../demo/demo.config');
+
+applyDemoEnvDefaults();
 
 // initialize express app
 const app = express();
@@ -69,6 +73,9 @@ if (process.env.APP_NODE_ENV !== 'production') {
 
 // sets static folder
 app.use(express.static('public'));
+if (isDemoMode()) {
+  app.use('/uploads', express.static(path.resolve(__dirname, '../../docs/db-backup-7-22-2023/uploads')));
+}
 
 // parse requests of content-type ~ application/json
 app.use(express.json());

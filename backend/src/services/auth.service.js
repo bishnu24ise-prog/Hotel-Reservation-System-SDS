@@ -4,8 +4,8 @@
  * without altering token payloads or secret handling.
  */
 
-const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const jwt = require('../shared/jwt');
 const { NullLogger } = require('../shared/logger');
 
 class AuthService {

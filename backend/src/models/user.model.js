@@ -11,7 +11,9 @@ const mongoose = require('mongoose');
 const crypto = require('crypto');
 const validator = require('validator');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
+const jwt = require('../shared/jwt');
+const { isDemoMode } = require('../demo/demo.config');
+const { getDemoStore } = require('../demo/seed-data');
 
 const usersSchema = new mongoose.Schema({
   userName: {
@@ -151,4 +153,4 @@ usersSchema.methods.getEmailVerificationToken = function () {
   return verificationToken;
 };
 
-module.exports = mongoose.model('Users', usersSchema);
+module.exports = isDemoMode() ? getDemoStore().models.User : mongoose.model('Users', usersSchema);

@@ -8,6 +8,8 @@
  */
 
 const mongoose = require('mongoose');
+const { isDemoMode } = require('../demo/demo.config');
+const { getDemoStore } = require('../demo/seed-data');
 
 const roomsSchema = new mongoose.Schema({
   room_name: {
@@ -93,4 +95,4 @@ roomsSchema.pre('save', function (next) {
   next();
 });
 
-module.exports = mongoose.model('Rooms', roomsSchema);
+module.exports = isDemoMode() ? getDemoStore().models.Room : mongoose.model('Rooms', roomsSchema);

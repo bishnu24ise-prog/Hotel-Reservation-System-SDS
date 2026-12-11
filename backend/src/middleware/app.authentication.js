@@ -7,7 +7,7 @@
  *
  */
 
-const jwt = require('jsonwebtoken');
+const jwt = require('../shared/jwt');
 const { errorResponse } = require('../configs/app.response');
 const User = require('../models/user.model');
 

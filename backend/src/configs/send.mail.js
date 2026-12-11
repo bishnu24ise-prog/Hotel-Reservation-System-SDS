@@ -9,8 +9,19 @@
 
 const sgMail = require('@sendgrid/mail');
 const { successResponse, errorResponse } = require('./app.response');
+const logger = require('../middleware/winston.logger');
+const { isDemoMode } = require('../demo/demo.config');
 
 const sendEmail = async (res, user, url, subjects, message, title) => {
+  if (isDemoMode() && !process.env.SEND_GRID_API_KEY) {
+    logger.info(`[DEMO MAIL] To: ${user.email} | Subject: ${subjects} | Link: ${url}`);
+    return res.status(200).json(successResponse(
+      0,
+      'SUCCESS',
+      `[Demo Mode] Verification/reset link logged on server for ${user.email}`
+    ));
+  }
+
   sgMail.setApiKey(process.env.SEND_GRID_API_KEY);
 
   const msg = {

@@ -9,6 +9,8 @@
 
 const mongoose = require('mongoose');
 const { validateBookingDates } = require('../lib/booking.dates.validator');
+const { isDemoMode } = require('../demo/demo.config');
+const { getDemoStore } = require('../demo/seed-data');
 
 const bookingSchema = new mongoose.Schema({
   room_id: {
@@ -52,4 +54,4 @@ bookingSchema.pre('save', function (next) {
   next();
 });
 
-module.exports = mongoose.model('Bookings', bookingSchema);
+module.exports = isDemoMode() ? getDemoStore().models.Booking : mongoose.model('Bookings', bookingSchema);

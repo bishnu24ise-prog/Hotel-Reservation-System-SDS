@@ -20,7 +20,12 @@
 const app = require('./src/app');
 const logger = require('./src/middleware/winston.logger');
 
+const { applyDemoEnvDefaults } = require('./src/demo/demo.config');
+
+applyDemoEnvDefaults();
+
 // app listens to .env defined port
-app.listen(process.env.APP_PORT, () => {
-  logger.info(`App server running on: ${process.env.APP_BASE_URL}`);
+const port = process.env.APP_PORT || 5000;
+app.listen(port, () => {
+  logger.info(`App server running on: ${process.env.APP_BASE_URL || `http://localhost:${port}`}`);
 });

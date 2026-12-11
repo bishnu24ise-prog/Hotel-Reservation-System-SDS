@@ -9,11 +9,22 @@
 
 const mongoose = require('mongoose');
 const logger = require('../middleware/winston.logger');
+const { isDemoMode, applyDemoEnvDefaults } = require('../demo/demo.config');
+const { getDemoStore } = require('../demo/seed-data');
 
 const connectionString = process.env.MONGO_URI;
 mongoose.set('strictQuery', false);
 
 const connectDatabase = async () => {
+  if (isDemoMode()) {
+    applyDemoEnvDefaults();
+    const store = getDemoStore();
+    logger.info(
+      `Running in IN-MEMORY DEMO MODE (${store.collections.rooms.length} demo rooms, ${store.collections.users.length} demo users seeded; guest: user@demo.com / Demo@123, admin: admin@demo.com / Demo@123)`
+    );
+    return;
+  }
+
   try {
     await mongoose
       .connect(connectionString, {

@@ -8,6 +8,8 @@
  */
 
 const mongoose = require('mongoose');
+const { isDemoMode } = require('../demo/demo.config');
+const { getDemoStore } = require('../demo/seed-data');
 
 const bookingSchema = new mongoose.Schema({
   user_id: {
@@ -51,4 +53,4 @@ bookingSchema.pre('save', function (next) {
   next();
 });
 
-module.exports = mongoose.model('Reviews', bookingSchema);
+module.exports = isDemoMode() ? getDemoStore().models.Review : mongoose.model('Reviews', bookingSchema);
