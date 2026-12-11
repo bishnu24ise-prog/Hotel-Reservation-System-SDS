@@ -220,4 +220,47 @@ describe('Offline In-Memory Demo Mode (HTTP API)', () => {
     expect(checkOutRes.statusCode).toBe(200);
     expect(checkOutRes.body.result.data.booking_status).toBe('checked-out');
   });
+
+  test('seedMongoIfEmpty seeds empty MongoDB collections and skips non-empty ones', async () => {
+    // eslint-disable-next-line global-require
+    const mongoose = require('mongoose');
+    // eslint-disable-next-line global-require
+    const { seedMongoIfEmpty } = require('../../src/demo/seed-data');
+
+    const inserted = {
+      users: [], rooms: [], reviews: [], bookings: []
+    };
+    const fakeModel = (key, count = 0) => ({
+      countDocuments: jest.fn(async () => count),
+      find: jest.fn(() => ({ lean: jest.fn(async () => []) })),
+      collection: {
+        insertMany: jest.fn(async (docs) => {
+          inserted[key].push(...docs);
+        })
+      }
+    });
+
+    await seedMongoIfEmpty({
+      mongoose,
+      User: fakeModel('users', 0),
+      Room: fakeModel('rooms', 0),
+      Booking: fakeModel('bookings', 0),
+      Review: fakeModel('reviews', 0)
+    });
+
+    expect(inserted.rooms.length).toBe(13);
+    expect(inserted.users.length).toBe(7);
+    expect(inserted.reviews.length).toBeGreaterThan(20);
+    expect(inserted.bookings.length).toBeGreaterThan(20);
+
+    const populatedRoom = fakeModel('rooms', 5);
+    await seedMongoIfEmpty({
+      mongoose,
+      User: fakeModel('users', 2),
+      Room: populatedRoom,
+      Booking: fakeModel('bookings', 1),
+      Review: fakeModel('reviews', 1)
+    });
+    expect(populatedRoom.collection.insertMany).not.toHaveBeenCalled();
+  });
 });

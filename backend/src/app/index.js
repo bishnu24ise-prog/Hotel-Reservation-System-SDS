@@ -33,9 +33,12 @@ const reviewRoute = require('../routes/review.routes');
 
 // load environment variables from .env file
 env.config();
-const { isDemoMode, applyDemoEnvDefaults } = require('../demo/demo.config');
+const { applyDemoEnvDefaults } = require('../demo/demo.config');
 
 applyDemoEnvDefaults();
+if (!process.env.APP_BASE_URL && process.env.RENDER_EXTERNAL_URL) {
+  process.env.APP_BASE_URL = process.env.RENDER_EXTERNAL_URL;
+}
 
 // initialize express app
 const app = express();
@@ -71,11 +74,9 @@ if (process.env.APP_NODE_ENV !== 'production') {
   app.use(favicon(`${appRoot}/public/favicon.ico`));
 }
 
-// sets static folder
+// sets static folder (with bundled demo room uploads as fallback)
 app.use(express.static('public'));
-if (isDemoMode()) {
-  app.use('/uploads', express.static(path.resolve(__dirname, '../../docs/db-backup-7-22-2023/uploads')));
-}
+app.use('/uploads', express.static(path.resolve(__dirname, '../../docs/db-backup-7-22-2023/uploads')));
 
 // parse requests of content-type ~ application/json
 app.use(express.json());

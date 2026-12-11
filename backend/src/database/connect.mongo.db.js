@@ -10,7 +10,7 @@
 const mongoose = require('mongoose');
 const logger = require('../middleware/winston.logger');
 const { isDemoMode, applyDemoEnvDefaults } = require('../demo/demo.config');
-const { getDemoStore } = require('../demo/seed-data');
+const { getDemoStore, seedMongoIfEmpty } = require('../demo/seed-data');
 
 const connectionString = process.env.MONGO_URI;
 mongoose.set('strictQuery', false);
@@ -33,8 +33,25 @@ const connectDatabase = async () => {
         // useCreateIndex: true, // for mongoose 6.x
         // useFindAndModify: false, // for mongoose 6.x
       })
-      .then(() => {
+      .then(async () => {
         logger.info('Connection establish to MongoDB database successful!');
+        if (process.env.NODE_ENV !== 'test' && process.env.AUTO_SEED_DEMO !== 'false') {
+          try {
+            // eslint-disable-next-line global-require
+            const User = require('../models/user.model');
+            // eslint-disable-next-line global-require
+            const Room = require('../models/room.model');
+            // eslint-disable-next-line global-require
+            const Booking = require('../models/booking.model');
+            // eslint-disable-next-line global-require
+            const Review = require('../models/review.modal');
+            await seedMongoIfEmpty({
+              mongoose, User, Room, Booking, Review, logger
+            });
+          } catch (seedErr) {
+            logger.error('Demo auto-seed skipped/failed: ', seedErr);
+          }
+        }
       })
       .catch((error) => {
         logger.error('Error connecting to MongoDB: ', error);

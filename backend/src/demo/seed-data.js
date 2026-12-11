@@ -232,15 +232,11 @@ const DEMO_REVIEWS_BY_SLUG = {
   ]
 };
 
-const seedDemoStore = (store) => {
-  if (store.collections.rooms.length > 0) {
-    return;
-  }
-
+const buildSeedDataset = () => {
   const demoPasswordHash = bcrypt.hashSync('Demo@123', 8);
   const now = new Date();
 
-  store.collections.users.push(
+  const users = [
     {
       _id: DEMO_ADMIN_ID,
       userName: 'demo-admin',
@@ -360,10 +356,11 @@ const seedDemoStore = (store) => {
       createdAt: now,
       updatedAt: now
     }
-  );
+  ];
 
   const rooms = loadBackupRooms();
-  store.collections.rooms.push(...rooms);
+  const reviews = [];
+  const bookings = [];
 
   let seq = 1;
   for (const room of rooms) {
@@ -374,7 +371,7 @@ const seedDemoStore = (store) => {
       const createdAt = new Date(now.getTime() - seq * 6 * 60 * 60 * 1000);
       const pastStayDate = new Date(now.getTime() - (seq + 3) * 24 * 60 * 60 * 1000);
 
-      store.collections.reviews.push({
+      reviews.push({
         _id: reviewId,
         user_id: entry.userId,
         room_id: room._id,
@@ -385,7 +382,7 @@ const seedDemoStore = (store) => {
         updatedAt: createdAt
       });
 
-      store.collections.bookings.push({
+      bookings.push({
         _id: bookingId,
         room_id: room._id,
         booking_dates: [pastStayDate],
@@ -406,7 +403,7 @@ const seedDemoStore = (store) => {
   if (singleStandard) {
     const readyBookingId = makeHexId('64bb9fe871d7beb50e2dc', 1);
     const pastDate = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000);
-    store.collections.bookings.push({
+    bookings.push({
       _id: readyBookingId,
       room_id: singleStandard._id,
       booking_dates: [pastDate],
@@ -422,7 +419,7 @@ const seedDemoStore = (store) => {
   if (familyBasic) {
     const upcomingBookingId = makeHexId('64bb9fe871d7beb50e2dc', 2);
     const futureDate = new Date(now.getTime() + 20 * 24 * 60 * 60 * 1000);
-    store.collections.bookings.push({
+    bookings.push({
       _id: upcomingBookingId,
       room_id: familyBasic._id,
       booking_dates: [futureDate],
@@ -432,6 +429,93 @@ const seedDemoStore = (store) => {
       createdAt: now,
       updatedAt: now
     });
+  }
+
+  return {
+    users,
+    rooms,
+    reviews,
+    bookings
+  };
+};
+
+const seedDemoStore = (store) => {
+  if (store.collections.rooms.length > 0) {
+    return;
+  }
+
+  const dataset = buildSeedDataset();
+  store.collections.users.push(...dataset.users);
+  store.collections.rooms.push(...dataset.rooms);
+  store.collections.reviews.push(...dataset.reviews);
+  store.collections.bookings.push(...dataset.bookings);
+};
+
+const seedMongoIfEmpty = async ({
+  mongoose, User, Room, Booking, Review, logger
+}) => {
+  const existingRooms = await Room.countDocuments();
+  if (existingRooms > 0) {
+    return;
+  }
+
+  const toOid = (val) => (val && mongoose.Types.ObjectId.isValid(val) ? new mongoose.Types.ObjectId(val) : val);
+  const dataset = buildSeedDataset();
+
+  const existingUsers = await User.find({}, { email: 1, userName: 1, phone: 1 }).lean();
+  const usedEmails = new Set(existingUsers.map((u) => u.email));
+  const usedUserNames = new Set(existingUsers.map((u) => u.userName));
+  const usedPhones = new Set(existingUsers.map((u) => u.phone));
+
+  const usersToInsert = dataset.users
+    .filter((u) => !usedEmails.has(u.email) && !usedUserNames.has(u.userName) && !usedPhones.has(u.phone))
+    .map((u) => ({ ...u, _id: toOid(u._id) }));
+
+  if (usersToInsert.length > 0) {
+    await User.collection.insertMany(usersToInsert, { ordered: false });
+  }
+
+  const roomsToInsert = dataset.rooms.map((r) => ({
+    ...r,
+    _id: toOid(r._id),
+    created_by: toOid(r.created_by),
+    room_images: (r.room_images || []).map((img) => ({
+      ...img,
+      _id: toOid(img._id)
+    }))
+  }));
+  if (roomsToInsert.length > 0) {
+    await Room.collection.insertMany(roomsToInsert, { ordered: false });
+  }
+
+  const existingBookings = await Booking.countDocuments();
+  const existingReviews = await Review.countDocuments();
+  if (existingBookings === 0 && existingReviews === 0) {
+    const reviewsToInsert = dataset.reviews.map((rev) => ({
+      ...rev,
+      _id: toOid(rev._id),
+      user_id: toOid(rev.user_id),
+      room_id: toOid(rev.room_id),
+      booking_id: toOid(rev.booking_id)
+    }));
+    const bookingsToInsert = dataset.bookings.map((b) => ({
+      ...b,
+      _id: toOid(b._id),
+      room_id: toOid(b.room_id),
+      booking_by: toOid(b.booking_by),
+      reviews: b.reviews ? toOid(b.reviews) : null
+    }));
+
+    if (reviewsToInsert.length > 0) {
+      await Review.collection.insertMany(reviewsToInsert, { ordered: false });
+    }
+    if (bookingsToInsert.length > 0) {
+      await Booking.collection.insertMany(bookingsToInsert, { ordered: false });
+    }
+  }
+
+  if (logger) {
+    logger.info(`Auto-seeded empty MongoDB with ${roomsToInsert.length} demo rooms and mixed reviews`);
   }
 };
 
@@ -449,6 +533,8 @@ module.exports = {
   DEMO_USER_ID,
   DEMO_ADMIN_ID,
   loadBackupRooms,
+  buildSeedDataset,
   seedDemoStore,
+  seedMongoIfEmpty,
   getDemoStore
 };
