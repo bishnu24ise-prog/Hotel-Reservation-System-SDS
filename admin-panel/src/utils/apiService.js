@@ -57,7 +57,7 @@ ApiService.interceptors.response.use(
     }
 
     // eslint-disable-next-line no-underscore-dangle
-    if (error.response.status === 401 && !originalRequest._retry) {
+    if (error?.response?.status === 401 && !originalRequest?._retry) {
       // if authorized to logout user and redirect login page
       removeSessionAndLogoutUser();
     }

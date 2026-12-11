@@ -8,29 +8,29 @@
  */
 
 import {
-  FaBeer, FaCocktail, FaHiking, FaShuttleVan
+  FaCalendarCheck, FaCreditCard, FaKey, FaSearch
 } from 'react-icons/fa';
 
 const services = [
   {
-    icon: <FaCocktail />,
-    title: 'free cocktails',
-    info: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Maiores est eaque error provident unde eligendi.'
+    icon: <FaSearch />,
+    title: 'search & filter rooms',
+    info: 'Unified room inventory search by type, max rate, breakfast, and pet policy without duplicated interfaces.'
   },
   {
-    icon: <FaHiking />,
-    title: 'endless hiking',
-    info: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Maiores est eaque error provident unde eligendi.'
+    icon: <FaCalendarCheck />,
+    title: 'reserve, modify & cancel',
+    info: 'Deep ReservationService with half-open DateRange overlap protection and configurable CancellationPolicy.'
   },
   {
-    icon: <FaShuttleVan />,
-    title: 'free shuttle',
-    info: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Maiores est eaque error provident unde eligendi.'
+    icon: <FaCreditCard />,
+    title: 'PricingPolicy & billing',
+    info: 'Centralized rate, tax, and discount calculation via Money value objects and PaymentGateway billing.'
   },
   {
-    icon: <FaBeer />,
-    title: 'storages beer',
-    info: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Maiores est eaque error provident unde eligendi.'
+    icon: <FaKey />,
+    title: 'check-in / out & reviews',
+    info: 'Role-based Guest, Front-desk staff, and Admin workflows covering check-in, check-out, and guest ratings.'
   }
 ];
 

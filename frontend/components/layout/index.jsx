@@ -16,8 +16,8 @@ function MainLayout({ children, title }) {
   return (
     <>
       <Head>
-        <title>{title || 'Beach Resort'}</title>
-        <meta name='description' content='Beach Resort ― Hotel Room Booking System' />
+        <title>{title || 'Hotel Reservation System | CS305A'}</title>
+        <meta name='description' content='Hotel Reservation System — Software Design Studio (CS305A, Semester V, AEC) by Ansika Singh, Bishnu Kumar Sardar, Kushal S, Haricharan' />
         <meta content='width=device-width, initial-scale=1' name='viewport' />
         <link rel='icon' href='/favicon.ico' />
       </Head>

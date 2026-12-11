@@ -61,6 +61,9 @@ function Navbar() {
           <li>
             <Link href='/rooms'>Rooms</Link>
           </li>
+          <li>
+            <Link href='/design'>SDS Design</Link>
+          </li>
         </ul>
       </div>
     </nav>

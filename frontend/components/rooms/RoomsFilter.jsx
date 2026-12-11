@@ -11,44 +11,23 @@ import React, { useEffect, useState } from 'react';
 import Title from '../home/Title';
 
 export default function RoomFilter({ ourRooms, setOurFilteredRooms }) {
+  const [roomType, setRoomType] = useState('all');
+  const [maxPrice, setMaxPrice] = useState(1000);
   const [allowBreakfast, setAllowBreakfast] = useState(false);
   const [allowPets, setAllowPets] = useState(false);
 
-  // function to handle `room_type` filed filtering
-  const roomTypeFiltering = (value) => {
-    if (value === 'all') {
-      setOurFilteredRooms(ourRooms);
-    } else {
-      const filteredRooms = ourRooms.filter((room) => room.room_type === value);
-      setOurFilteredRooms(filteredRooms);
-    }
-  };
-
-  // function to handle `room_price` filed filtering
-  const roomPriceFiltering = (value) => {
-    const filteredRooms = ourRooms.filter((room) => room.room_price <= parseInt(value, 10));
+  // apply all selected room filters together
+  useEffect(() => {
+    const list = Array.isArray(ourRooms) ? ourRooms : [];
+    const filteredRooms = list.filter((room) => {
+      if (roomType !== 'all' && room.room_type !== roomType) return false;
+      if (Number(room.room_price) > Number(maxPrice)) return false;
+      if (allowBreakfast && !room.provide_breakfast) return false;
+      if (allowPets && !room.allow_pets) return false;
+      return true;
+    });
     setOurFilteredRooms(filteredRooms);
-  };
-
-  // function to handle `provide_breakfast` filed filtering
-  useEffect(() => {
-    if (allowBreakfast) {
-      const filteredRooms = ourRooms.filter((room) => room.provide_breakfast === allowBreakfast);
-      setOurFilteredRooms(filteredRooms);
-    } else {
-      setOurFilteredRooms(ourRooms);
-    }
-  }, [allowBreakfast]);
-
-  // function to handle `allow_pets` filed filtering
-  useEffect(() => {
-    if (allowPets) {
-      const filteredRooms = ourRooms.filter((room) => room.allow_pets === allowPets);
-      setOurFilteredRooms(filteredRooms);
-    } else {
-      setOurFilteredRooms(ourRooms);
-    }
-  }, [allowPets]);
+  }, [ourRooms, roomType, maxPrice, allowBreakfast, allowPets, setOurFilteredRooms]);
 
   return (
     <section className='filter-container'>
@@ -60,8 +39,8 @@ export default function RoomFilter({ ourRooms, setOurFilteredRooms }) {
           <label htmlFor='type'>rooms type</label>
           <select
             className='form-control'
-            onChange={(e) => roomTypeFiltering(e.target.value)}
-            defaultValue='all'
+            onChange={(e) => setRoomType(e.target.value)}
+            value={roomType}
             name='type'
             id='type'
           >
@@ -76,7 +55,7 @@ export default function RoomFilter({ ourRooms, setOurFilteredRooms }) {
 
         {/* room price start */}
         <div className='form-group'>
-          <label htmlFor='price'>started price $ 100</label>
+          <label htmlFor='price'>{`max price $ ${maxPrice}`}</label>
           <input
             className='form-control'
             type='range'
@@ -84,8 +63,8 @@ export default function RoomFilter({ ourRooms, setOurFilteredRooms }) {
             id='price'
             min={100}
             max={1000}
-            defaultValue={1000}
-            onChange={(e) => roomPriceFiltering(e.target.value)}
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(parseInt(e.target.value, 10))}
           />
         </div>
         {/* room price end */}

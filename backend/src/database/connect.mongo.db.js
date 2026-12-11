@@ -20,7 +20,7 @@ const connectDatabase = async () => {
     applyDemoEnvDefaults();
     const store = getDemoStore();
     logger.info(
-      `Running in IN-MEMORY DEMO MODE (${store.collections.rooms.length} demo rooms, ${store.collections.users.length} demo users seeded; guest: user@demo.com / Demo@123, admin: admin@demo.com / Demo@123)`
+      `Running in IN-MEMORY DEMO MODE (${store.collections.rooms.length} demo rooms, ${store.collections.users.length} demo users seeded; guest: user@demo.com / Demo@123, staff: staff@demo.com / Demo@123, admin: admin@demo.com / Demo@123)`
     );
     return;
   }

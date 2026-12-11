@@ -153,7 +153,7 @@ exports.getRoomReviewsList = async (req, res) => {
         fullName: data?.user_id?.fullName,
         email: data?.user_id?.email,
         phone: data?.user_id?.phone,
-        avatar: process.env.APP_BASE_URL + data?.user_id?.avatar,
+        avatar: (process.env.APP_BASE_URL || '') + (data?.user_id?.avatar || '/avatar.png'),
         gender: data?.user_id?.gender,
         dob: data?.user_id?.dob,
         address: data?.user_id?.address,
@@ -167,6 +167,7 @@ exports.getRoomReviewsList = async (req, res) => {
       updated_at: data?.updatedAt
     }));
 
+    const limit = parseInt(req?.query?.limit, 10) || 1000;
     // success response with the reviews list
     res.status(200).json(successResponse(
       0,
@@ -176,7 +177,7 @@ exports.getRoomReviewsList = async (req, res) => {
         rows: mapperReviews,
         total_rows: myReviews.length,
         response_rows: findReviews.length,
-        total_page: req?.query?.keyword ? Math.ceil(findReviews.length / req.query.limit) : Math.ceil(myReviews.length / req.query.limit),
+        total_page: req?.query?.keyword ? Math.ceil(findReviews.length / limit) : Math.ceil(myReviews.length / limit),
         current_page: req?.query?.page ? parseInt(req.query.page, 10) : 1
       }
     ));

@@ -72,9 +72,17 @@ class InMemoryQuery {
     this._executor = executor;
     this._isSingle = isSingle;
     this._populates = [];
+    this._extraQueries = [];
     this._sort = null;
     this._skip = 0;
     this._limit = null;
+  }
+
+  find(subQuery = {}) {
+    if (subQuery && Object.keys(subQuery).length > 0) {
+      this._extraQueries.push(subQuery);
+    }
+    return this;
   }
 
   select() {
@@ -105,6 +113,7 @@ class InMemoryQuery {
     return this._executor({
       isSingle: this._isSingle,
       populates: this._populates,
+      extraQueries: this._extraQueries,
       sort: this._sort,
       skip: this._skip,
       limit: this._limit
@@ -321,10 +330,11 @@ const createDemoStore = () => {
     }
 
     DemoModel.find = (query = {}) => new InMemoryQuery(async ({
-      populates, sort, skip, limit
+      populates, extraQueries, sort, skip, limit
     }) => {
+      const combinedQuery = (extraQueries || []).reduce((acc, q) => ({ ...acc, ...q }), { ...query });
       let rows = collections[collectionName]
-        .filter((doc) => matchesQuery(doc, query))
+        .filter((doc) => matchesQuery(doc, combinedQuery))
         .map((doc) => wrapDoc(collectionName, doc));
 
       if (sort && typeof sort === 'object') {

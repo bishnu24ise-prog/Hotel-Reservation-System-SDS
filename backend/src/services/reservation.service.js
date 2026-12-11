@@ -153,8 +153,8 @@ class ReservationService {
    * @param {DateRange} stay
    * @returns {Promise<boolean>}
    */
-  async isAvailable(roomIdOrType, stay) {
-    return this._availability.isAvailable(roomIdOrType, stay);
+  async isAvailable(roomIdOrType, stay, options = {}) {
+    return this._availability.isAvailable(roomIdOrType, stay, options);
   }
 
   // eslint-disable-next-line class-methods-use-this

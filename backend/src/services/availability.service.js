@@ -31,7 +31,7 @@ class AvailabilityService {
    * @param {DateRange} stay
    * @returns {Promise<boolean>}
    */
-  async isAvailable(roomIdOrType, stay) {
+  async isAvailable(roomIdOrType, stay, options = {}) {
     if (!(stay instanceof DateRange)) {
       throw new Error('AvailabilityService.isAvailable requires a DateRange');
     }
@@ -49,9 +49,14 @@ class AvailabilityService {
       return false;
     }
 
+    const excludeId = options.excludeReservationId ? String(options.excludeReservationId) : null;
     const reservations = await this._reservationRepo.search({ roomId: room.id });
     const hasConflict = reservations.some(
-      (reservation) => reservation.isActive() && reservation.stay.overlaps(stay)
+      (reservation) => (
+        (!excludeId || String(reservation.id) !== excludeId)
+        && reservation.isActive()
+        && reservation.stay.overlaps(stay)
+      )
     );
 
     this._logger.debug('AvailabilityService.isAvailable', {

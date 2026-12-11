@@ -9,9 +9,9 @@
 
 const router = require('express').Router();
 const { getDashboardData } = require('../controllers/apps.controllers');
-const { isAuthenticatedUser, isBlocked, isAdmin } = require('../middleware/app.authentication');
+const { isAuthenticatedUser, isBlocked, isStaffOrAdmin } = require('../middleware/app.authentication');
 
-// get dashboard info by admin
-router.route('/dashboard').get(isAuthenticatedUser, isBlocked, isAdmin, getDashboardData);
+// get dashboard info by front-desk staff or admin
+router.route('/dashboard').get(isAuthenticatedUser, isBlocked, isStaffOrAdmin, getDashboardData);
 
 module.exports = router;

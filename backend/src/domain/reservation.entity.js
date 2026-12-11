@@ -6,7 +6,7 @@
 const { DateRange } = require('../shared/date-range');
 const { Money } = require('../shared/money');
 
-const ACTIVE_STATUSES = new Set(['pending', 'approved']);
+const ACTIVE_STATUSES = new Set(['pending', 'approved', 'checked-in']);
 
 class Reservation {
   constructor({
@@ -51,6 +51,14 @@ class Reservation {
 
   markRejected() {
     this.status = 'rejected';
+  }
+
+  markCheckedIn() {
+    this.status = 'checked-in';
+  }
+
+  markCheckedOut() {
+    this.status = 'checked-out';
   }
 }
 

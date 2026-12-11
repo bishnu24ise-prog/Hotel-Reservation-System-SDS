@@ -22,14 +22,17 @@ const { publicRuntimeConfig = {} } = getConfig() || {};
 
 function Home(props) {
   return (
-    <MainLayout title='Beach Resort ― Home'>
+    <MainLayout title='Hotel Reservation System ― Home'>
       <Hero>
         <Banner
-          title='luxurious rooms'
-          subtitle='deluxe rooms starting at $299'
+          title='Hotel Reservation System'
+          subtitle='CS305A Software Design Studio — Search, Book, Modify, Check-in & Pay'
         >
-          <Link href='/rooms' className='btn-primary'>
+          <Link href='/rooms' className='btn-primary' style={{ marginRight: '12px' }}>
             our rooms
+          </Link>
+          <Link href='/design' className='btn-primary'>
+            sds design
           </Link>
         </Banner>
       </Hero>

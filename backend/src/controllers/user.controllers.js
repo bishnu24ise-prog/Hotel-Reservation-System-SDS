@@ -389,7 +389,7 @@ exports.getUsersList = async (req, res) => {
       fullName: data.fullName,
       email: data.email,
       phone: data.phone,
-      avatar: process.env.APP_BASE_URL + data.avatar,
+      avatar: (process.env.APP_BASE_URL || '') + (data.avatar || '/avatar.png'),
       gender: data.gender,
       dob: data.dob,
       address: data.address,
@@ -400,6 +400,7 @@ exports.getUsersList = async (req, res) => {
       updatedAt: data.updatedAt
     }));
 
+    const limit = parseInt(req?.query?.limit, 10) || 1000;
     res.status(200).json(successResponse(
       0,
       'SUCCESS',
@@ -408,7 +409,7 @@ exports.getUsersList = async (req, res) => {
         rows: mappedUsers,
         total_rows: users.length,
         response_rows: findUsers.length,
-        total_page: req?.query?.keyword ? Math.ceil(findUsers.length / req.query.limit) : Math.ceil(users.length / req.query.limit),
+        total_page: req?.query?.keyword ? Math.ceil(findUsers.length / limit) : Math.ceil(users.length / limit),
         current_page: req?.query?.page ? parseInt(req.query.page, 10) : 1
       }
     ));

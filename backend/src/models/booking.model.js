@@ -26,7 +26,7 @@ const bookingSchema = new mongoose.Schema({
   booking_status: {
     type: String,
     default: 'pending',
-    enum: ['pending', 'cancel', 'approved', 'rejected', 'in-reviews', 'completed'],
+    enum: ['pending', 'cancel', 'approved', 'rejected', 'checked-in', 'checked-out', 'in-reviews', 'completed'],
     required: [true, 'Room status is required field.']
   },
   booking_by: {

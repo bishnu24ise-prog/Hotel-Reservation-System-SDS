@@ -19,10 +19,12 @@ const useFetchData = (url, fetchAgain) => {
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
     ApiService.get(url)
       .then((res) => {
         setLoading(false);
         if (res?.result_code === 0) {
+          setError(null);
           setResponse(res?.result);
         } else {
           setError('Sorry! Something went wrong. App server error');

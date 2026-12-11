@@ -63,7 +63,7 @@ function Registration() {
   return (
     <PublicRoute>
       <MainLayout title='Beach Resort ― Registration'>
-        <div style={{ width: '400px', height: 'calc(100vh - 205px)', margin: '0 auto' }}>
+        <div style={{ width: '400px', minHeight: 'calc(100vh - 205px)', margin: '0 auto' }}>
           <Form
             form={form}
             className='login-form'

@@ -20,9 +20,10 @@ const loginResponse = (res, user, maintenance) => {
   const accessToken = user.getJWTToken();
   const refreshToken = user.getJWTRefreshToken();
 
+  const cookieDays = Number(process.env.JWT_TOKEN_COOKIE_EXPIRES || 7);
   // options for cookie
   const options = {
-    expires: new Date(Date.now() + process.env.JWT_TOKEN_COOKIE_EXPIRES * 24 * 60 * 60 * 1000),
+    expires: new Date(Date.now() + cookieDays * 24 * 60 * 60 * 1000),
     httpOnly: true
   };
 
@@ -46,7 +47,7 @@ const loginResponse = (res, user, maintenance) => {
           fullName: user.fullName,
           email: user.email,
           phone: user.phone,
-          avatar: process.env.APP_BASE_URL + user.avatar,
+          avatar: (process.env.APP_BASE_URL || '') + (user.avatar || '/avatar.png'),
           gender: user.gender,
           dob: user.dob,
           address: user.address,

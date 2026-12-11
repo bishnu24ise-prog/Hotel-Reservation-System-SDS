@@ -63,6 +63,18 @@ export const bookingStatusAsResponse = (status) => {
       level: 'REJECTED'
     };
   }
+  if (status === 'checked-in') {
+    return {
+      color: 'cyan',
+      level: 'CHECKED IN'
+    };
+  }
+  if (status === 'checked-out') {
+    return {
+      color: 'geekblue',
+      level: 'CHECKED OUT'
+    };
+  }
   if (status === 'in-reviews') {
     return {
       color: 'purple',

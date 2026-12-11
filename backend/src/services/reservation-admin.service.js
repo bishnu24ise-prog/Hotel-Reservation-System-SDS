@@ -53,11 +53,29 @@ class ReservationAdminService {
       return this._reservationRepo.save(reservation);
     }
 
-    if (targetStatus === 'in-reviews') {
+    if (targetStatus === 'checked-in') {
       if (reservation.status !== 'approved') {
+        throw new Error('This booking cannot be `checked-in` as it is no longer in the `approved` status');
+      }
+      await this._roomInventory.setStatus(reservation.roomId, 'booked');
+      reservation.markCheckedIn();
+      return this._reservationRepo.save(reservation);
+    }
+
+    if (targetStatus === 'checked-out') {
+      if (reservation.status !== 'checked-in') {
+        throw new Error('This booking cannot be `checked-out` as it is no longer in the `checked-in` status');
+      }
+      await this._roomInventory.setStatus(reservation.roomId, 'available');
+      reservation.markCheckedOut();
+      return this._reservationRepo.save(reservation);
+    }
+
+    if (targetStatus === 'in-reviews') {
+      if (reservation.status !== 'approved' && reservation.status !== 'checked-out') {
         throw new Error('This booking cannot be `in-reviews` as it is no longer in the `approved` status');
       }
-      if (!dateCheck.isAnyDateInPast) {
+      if (reservation.status === 'approved' && !dateCheck.isAnyDateInPast) {
         throw new Error('Sorry! This booking cannot be `in-reviews` because of booking data is not feature');
       }
       await this._roomInventory.setStatus(reservation.roomId, 'available');

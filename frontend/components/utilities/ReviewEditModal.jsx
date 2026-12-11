@@ -11,7 +11,7 @@ import {
   Button, Form, Input, Modal, Rate
 } from 'antd';
 import PropTypes from 'prop-types';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ApiService from '../../utils/apiService';
 import notificationWithIcon from '../../utils/notification';
 
@@ -20,6 +20,15 @@ const { TextArea } = Input;
 function ReviewEditModal({ reviewEditModal, setReviewEditModal, setFetchAgain }) {
   const [loading, setLoading] = useState(false);
   const [form] = Form.useForm();
+
+  useEffect(() => {
+    if (reviewEditModal?.open) {
+      form.setFieldsValue({
+        rating: reviewEditModal?.rating || undefined,
+        message: reviewEditModal?.message || undefined
+      });
+    }
+  }, [reviewEditModal, form]);
 
   // function to update reviews
   const onFinish = (values) => {

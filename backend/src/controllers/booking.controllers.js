@@ -14,12 +14,13 @@ const { DateRange, toUtcMidnight } = require('../shared/date-range');
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 let cachedContainer = null;
-const getServices = () => {
+const getContainer = () => {
   if (!cachedContainer) {
     cachedContainer = createContainer();
   }
-  return cachedContainer.services;
+  return cachedContainer;
 };
+const getServices = () => getContainer().services;
 
 const bookingDatesToRange = (dates) => {
   if (!Array.isArray(dates) || dates.length === 0) {
@@ -155,9 +156,12 @@ exports.placedBookingOrder = async (req, res) => {
     }
 
     let result;
+    const payNow = Boolean(req.body.pay_now);
+    const discountRate = typeof req.body.discount_rate === 'number' ? req.body.discount_rate : 0;
     try {
       result = await reservationService.reserve(req.user.id, req.params.id, stay, {
-        chargePayment: false,
+        chargePayment: payNow,
+        discountRate,
         bookingDates: req.body.booking_dates
       });
     } catch (reserveErr) {
@@ -177,13 +181,29 @@ exports.placedBookingOrder = async (req, res) => {
       booking_dates: result.reservation.bookingDates,
       booking_status: result.reservation.status,
       booking_by: result.reservation.guestId,
-      createdAt: result.reservation.createdAt
+      createdAt: result.reservation.createdAt,
+      ...(result.invoice ? {
+        invoice: {
+          id: result.invoice.id,
+          reservationId: result.invoice.reservationId,
+          subtotal: result.invoice.subtotal.getAmount(),
+          tax: result.invoice.tax.getAmount(),
+          total: result.invoice.total.getAmount(),
+          currency: result.invoice.total.getCurrency(),
+          status: result.invoice.status,
+          transactionId: result.invoice.transactionId,
+          paidAt: result.invoice.paidAt
+        }
+      } : {}),
+      ...(result.payment ? { payment: result.payment } : {})
     };
 
     res.status(201).json(successResponse(
       0,
       'SUCCESS',
-      'Your room booking order placed successful. Please wait for confirmation.',
+      payNow
+        ? 'Your room booking order is confirmed and paid successfully.'
+        : 'Your room booking order placed successful. Please wait for confirmation.',
       booking
     ));
   } catch (error) {
@@ -336,5 +356,114 @@ exports.updatedBookingOrderByAdmin = async (req, res) => {
     ));
   } catch (error) {
     res.status(500).json(errorResponse(2, 'SERVER SIDE ERROR', error));
+  }
+};
+
+// Controller for pricing quote via PricingService and hotelConfig
+exports.getPricingQuote = async (req, res) => {
+  try {
+    if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
+      return res.status(400).json(errorResponse(
+        1,
+        'FAILED',
+        'Something went wrong. Probably room id missing/incorrect'
+      ));
+    }
+
+    let stay;
+    try {
+      stay = bookingDatesToRange(req.body.booking_dates);
+    } catch (dateErr) {
+      return res.status(400).json(errorResponse(1, 'FAILED', dateErr.message));
+    }
+
+    const { services: { pricingService, availabilityService }, config } = getContainer();
+    let quote;
+    try {
+      quote = await pricingService.quote(stay, {
+        roomId: req.params.id,
+        discountRate: typeof req.body.discount_rate === 'number' ? req.body.discount_rate : 0
+      });
+    } catch (lookupErr) {
+      return res.status(404).json(errorResponse(4, 'UNKNOWN ACCESS', 'Room does not exist'));
+    }
+
+    const available = await availabilityService.isAvailable(req.params.id, stay);
+
+    return res.status(200).json(successResponse(
+      0,
+      'SUCCESS',
+      'Pricing quote computed successful',
+      {
+        available,
+        nights: quote.nights,
+        nightly_rate: quote.nightlyRate.getAmount(),
+        subtotal: quote.subtotal.getAmount(),
+        discount: quote.discount.getAmount(),
+        tax: quote.tax.getAmount(),
+        tax_rate: quote.taxRate,
+        total: quote.total.getAmount(),
+        currency: quote.total.getCurrency(),
+        check_in_time: config.checkInTime,
+        check_out_time: config.checkOutTime,
+        cancellation_window_hours: config.cancellationWindowHours
+      }
+    ));
+  } catch (error) {
+    return res.status(500).json(errorResponse(2, 'SERVER SIDE ERROR', error));
+  }
+};
+
+// Controller for modifying an existing booking's dates via ReservationService.modify()
+exports.modifySelfBookingOrder = async (req, res) => {
+  try {
+    if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
+      return res.status(400).json(errorResponse(
+        1,
+        'FAILED',
+        'Something went wrong. Probably booking id missing/incorrect'
+      ));
+    }
+
+    let newStay;
+    try {
+      newStay = bookingDatesToRange(req.body.booking_dates);
+    } catch (dateErr) {
+      return res.status(400).json(errorResponse(1, 'FAILED', dateErr.message));
+    }
+
+    const { reservationModifyService } = getServices();
+    let modified;
+    try {
+      modified = await reservationModifyService.modify(req.params.id, newStay, {
+        guestId: req.user.id,
+        bookingDates: req.body.booking_dates
+      });
+    } catch (modifyErr) {
+      if (modifyErr.message && modifyErr.message.startsWith('Reservation not found')) {
+        return res.status(404).json(errorResponse(
+          4,
+          'UNKNOWN ACCESS',
+          'Booking not found or you are not authorized to modify this booking'
+        ));
+      }
+      return res.status(400).json(errorResponse(1, 'FAILED', modifyErr.message));
+    }
+
+    return res.status(200).json(successResponse(
+      0,
+      'SUCCESS',
+      'Booking dates modified successful',
+      {
+        _id: modified.reservation.id,
+        room_id: modified.reservation.roomId,
+        booking_dates: modified.reservation.bookingDates,
+        booking_status: modified.reservation.status,
+        booking_by: modified.reservation.guestId,
+        total_price: modified.quote.total.getAmount()
+      }
+    ));
+  } catch (error) {
+    return res.status(500).json(errorResponse(2, 'SERVER SIDE ERROR', error));
   }
 };

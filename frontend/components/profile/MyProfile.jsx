@@ -50,7 +50,7 @@ function MyProfile() {
         } else {
           notificationWithIcon('error', 'ERROR', 'Sorry! Something went wrong. App server error');
         }
-      } else {
+      } else if (info.file.status === 'error') {
         notificationWithIcon('error', 'ERROR', info?.file?.response?.result?.error || 'Sorry! Something went wrong. App server error');
       }
     }

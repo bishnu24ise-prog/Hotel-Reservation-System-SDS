@@ -9,10 +9,13 @@
 
 import { ExclamationCircleFilled, SortAscendingOutlined, SortDescendingOutlined } from '@ant-design/icons';
 import {
-  Button, Modal, Rate, Result, Space, Table, Tag, Tooltip
+  Button, Empty, Modal, Rate, Result, Space, Table, Tag, Tooltip
 } from 'antd';
+import dayjs from 'dayjs';
 import Link from 'next/link';
 import React, { useState } from 'react';
+import { Calendar } from 'react-multi-date-picker';
+import DatePanel from 'react-multi-date-picker/plugins/date_panel';
 import useFetchData from '../../hooks/useFetchData';
 import ApiService from '../../utils/apiService';
 import arrayToCommaSeparatedText from '../../utils/arrayToCommaSeparatedText';
@@ -30,9 +33,40 @@ function BookingHistory() {
   const [addReviewModal, setAddReviewModal] = useState({
     open: false, bookingId: null
   });
+  const [modifyModal, setModifyModal] = useState({
+    open: false, bookingId: null, dates: []
+  });
+  const [modifyLoading, setModifyLoading] = useState(false);
 
   // fetch user booking history API data
   const [loading, error, response] = useFetchData(`/api/v1/get-user-booking-orders?limit=${filter.limit}&page=${filter.page}&sort=${filter.sort}`, fetchAgain);
+  const isNoBookings = error === 'No bookings found for the specified user';
+
+  // function to handle modify booking dates
+  const handleModifyBookingDates = () => {
+    if (!modifyModal.dates || modifyModal.dates.length === 0) {
+      notificationWithIcon('error', 'ERROR', 'Please select at least 1 new date.');
+      return;
+    }
+    setModifyLoading(true);
+    ApiService.put(`/api/v1/modify-booking-order/${modifyModal.bookingId}`, {
+      booking_dates: modifyModal.dates
+    })
+      .then((res) => {
+        setModifyLoading(false);
+        if (res?.result_code === 0) {
+          notificationWithIcon('success', 'SUCCESS', res?.result?.message || 'Booking dates modified successful');
+          setModifyModal({ open: false, bookingId: null, dates: [] });
+          setFetchAgain((prev) => !prev);
+        } else {
+          notificationWithIcon('error', 'ERROR', 'Sorry! Something went wrong. App server error');
+        }
+      })
+      .catch((err) => {
+        setModifyLoading(false);
+        notificationWithIcon('error', 'ERROR', err?.response?.data?.result?.error?.message || err?.response?.data?.result?.error || 'Failed to modify booking dates');
+      });
+  };
 
   // function handle cancel room booking order
   const handleCancelBookingOrder = (id) => {
@@ -64,7 +98,12 @@ function BookingHistory() {
 
   return (
     <>
-      {error ? (
+      {isNoBookings ? (
+        <Empty
+          className='my-10'
+          description={<span>You have not placed any bookings yet.</span>}
+        />
+      ) : error ? (
         <Result
           title='Failed to fetch'
           subTitle={error}
@@ -91,7 +130,7 @@ function BookingHistory() {
               title: (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   Booking Dates
-                  {filter.sort === 'asce'
+                  {filter.sort === 'asc'
                     ? (<SortAscendingOutlined />)
                     : (<SortDescendingOutlined />)}
                 </div>
@@ -103,7 +142,7 @@ function BookingHistory() {
                 ))
               ),
               sorter: true,
-              sortOrder: filter.sort,
+              sortOrder: filter.sort === 'asc' ? 'ascend' : 'descend',
               align: 'left'
             },
             {
@@ -159,6 +198,20 @@ function BookingHistory() {
               dataIndex: 'actions',
               render: (_, record) => (
                 <Space size='middle'>
+                  {(record?.booking_status === 'pending' || record?.booking_status === 'approved') && (
+                    <Button
+                      type='default'
+                      size='middle'
+                      onClick={() => setModifyModal({
+                        open: true,
+                        bookingId: record?.id,
+                        dates: (record?.booking_dates || []).map((d) => String(d).split('T')[0])
+                      })}
+                    >
+                      Modify Dates
+                    </Button>
+                  )}
+
                   {record?.booking_status === 'pending' && (
                     <Button
                       className='w-[85px]'
@@ -184,7 +237,7 @@ function BookingHistory() {
                     </Button>
                   )}
 
-                  {(record?.booking_status === 'cancel' || record?.booking_status === 'rejected' || record?.booking_status === 'approved' || record?.booking_status === 'completed') && 'Action Not Possible!'}
+                  {(record?.booking_status === 'cancel' || record?.booking_status === 'rejected' || record?.booking_status === 'checked-in' || record?.booking_status === 'checked-out' || record?.booking_status === 'completed') && 'Action Not Possible!'}
                 </Space>
               ),
               align: 'center'
@@ -193,13 +246,13 @@ function BookingHistory() {
           dataSource={response?.data?.rows}
           pagination={{
             // pagination
-            total: response?.data?.total_page,
-            current: response?.data?.current_page,
+            total: response?.data?.total_rows || 0,
+            current: response?.data?.current_page || filter.page,
             hideOnSinglePage: false,
             onChange: (data) => setFilter((prevSate) => ({ ...prevSate, page: data })),
             // limit
             defaultPageSize: filter?.limit,
-            pageSize: response?.result?.limit,
+            pageSize: filter?.limit,
             pageSizeOptions: [5, 10, 20, 30, 40, 50, 100],
             showSizeChanger: true,
             onShowSizeChange: (_, num) => setFilter((prevSate) => ({ ...prevSate, limit: num })),
@@ -207,9 +260,9 @@ function BookingHistory() {
             position: ['bottomCenter']
           }}
           // sort
-          sortDirections={['asce', 'desc']}
+          sortDirections={['ascend', 'descend']}
           onChange={(_, __, sorter) => setFilter(
-            (prevSate) => ({ ...prevSate, sort: sorter?.order || 'asce' })
+            (prevSate) => ({ ...prevSate, sort: sorter?.order === 'ascend' ? 'asc' : 'desc' })
           )}
           showSorterTooltip={false}
           loading={loading}
@@ -226,6 +279,35 @@ function BookingHistory() {
           setFetchAgain={setFetchAgain}
         />
       )}
+
+      {/* modify booking dates modal */}
+      <Modal
+        title='Modify Booking Stay Dates:'
+        open={modifyModal.open}
+        onOk={handleModifyBookingDates}
+        confirmLoading={modifyLoading}
+        onCancel={() => setModifyModal({ open: false, bookingId: null, dates: [] })}
+        okText='Save Dates'
+        centered
+      >
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <Calendar
+            plugins={[<DatePanel key='modify-date-panel' position='right' sort='date' />]}
+            minDate={new Date(new Date()).setDate(new Date().getDate() + 1)}
+            maxDate={new Date(new Date()).setDate(new Date().getDate() + 60)}
+            value={modifyModal.dates}
+            onChange={(dates) => {
+              const formatted = (dates || []).map((d) => {
+                const nativeDate = d && typeof d.toDate === 'function' ? d.toDate() : d;
+                return dayjs(nativeDate).format('YYYY-MM-DD');
+              });
+              setModifyModal((prev) => ({ ...prev, dates: formatted }));
+            }}
+            format='YYYY-MM-DD'
+            multiple
+          />
+        </div>
+      </Modal>
     </>
   );
 }

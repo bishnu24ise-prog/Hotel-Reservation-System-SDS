@@ -19,7 +19,7 @@ import ApiService from '../utils/apiService';
 import { setSessionUserAndToken } from '../utils/authentication';
 
 function Login() {
-  window.document.title = 'Beach Resort — Login';
+  window.document.title = 'Hotel Reservation System (CS305A) — Staff & Admin Login';
   const [loading, setLoading] = useState(false);
   const [errMsg, setErrMsg] = useState('');
 
@@ -62,7 +62,7 @@ function Login() {
           />
         </Link>
 
-        <Divider className='!mb-10'>LOGIN AUTHORIZED USER ONLY</Divider>
+        <Divider className='!mb-10'>STAFF &amp; ADMIN LOGIN ONLY</Divider>
         {errMsg && <Alert message={errMsg} type='error' className='!text-center' />}
 
         <Form

@@ -38,6 +38,7 @@ exports.getDashboardData = async (req, res) => {
 
     // finding all users data from database specific criteria
     const adminRoleUsers = await User.find({ role: 'admin' });
+    const staffRoleUsers = await User.find({ role: 'staff' });
     const userRoleUsers = await User.find({ role: 'user' });
     const registerStatusUsers = await User.find({ status: 'register' });
     const loginStatusUsers = await User.find({ status: 'login' });
@@ -56,6 +57,8 @@ exports.getDashboardData = async (req, res) => {
     const pendingBookings = await Booking.find({ booking_status: 'pending' });
     const cancelBookings = await Booking.find({ booking_status: 'cancel' });
     const approvedBookings = await Booking.find({ booking_status: 'approved' });
+    const checkedInBookings = await Booking.find({ booking_status: 'checked-in' });
+    const checkedOutBookings = await Booking.find({ booking_status: 'checked-out' });
     const rejectedBookings = await Booking.find({ booking_status: 'rejected' });
     const inReviewsBookings = await Booking.find({ booking_status: 'in-reviews' });
     const completedBookings = await Booking.find({ booking_status: 'completed' });
@@ -68,6 +71,7 @@ exports.getDashboardData = async (req, res) => {
         users_info: {
           total_users: totalUsers?.length || 0,
           admin_role_user: adminRoleUsers?.length || 0,
+          staff_role_user: staffRoleUsers?.length || 0,
           user_role_user: userRoleUsers?.length || 0,
           register_status_user: registerStatusUsers?.length || 0,
           login_status_user: loginStatusUsers?.length || 0,
@@ -86,6 +90,8 @@ exports.getDashboardData = async (req, res) => {
           pending_bookings: pendingBookings?.length || 0,
           cancel_bookings: cancelBookings?.length || 0,
           approved_bookings: approvedBookings?.length || 0,
+          checked_in_bookings: checkedInBookings?.length || 0,
+          checked_out_bookings: checkedOutBookings?.length || 0,
           rejected_bookings: rejectedBookings?.length || 0,
           in_reviews_bookings: inReviewsBookings?.length || 0,
           completed_bookings: completedBookings?.length || 0

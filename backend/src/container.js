@@ -24,6 +24,7 @@ const { AuthService } = require('./services/auth.service');
 const { ReservationService } = require('./services/reservation.service');
 const { ReservationQueryService } = require('./services/reservation-query.service');
 const { ReservationAdminService } = require('./services/reservation-admin.service');
+const { ReservationModifyService } = require('./services/reservation-modify.service');
 
 const wrapRepository = (innerRepo, logger, name, cacheTtlMs) => {
   const cached = new CachingRepositoryDecorator(innerRepo, { ttlMs: cacheTtlMs });
@@ -125,6 +126,13 @@ const createContainer = ({
     roomInventoryService,
     logger: resolvedLogger
   });
+  const reservationModifyService = new ReservationModifyService({
+    reservationRepository,
+    availabilityService,
+    pricingService,
+    notificationService,
+    logger: resolvedLogger
+  });
 
   return {
     config,
@@ -149,7 +157,8 @@ const createContainer = ({
       authService,
       reservationService,
       reservationQueryService,
-      reservationAdminService
+      reservationAdminService,
+      reservationModifyService
     }
   };
 };

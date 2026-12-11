@@ -16,17 +16,46 @@ function RoomStatusUpdateModal({ statusUpdateModal, setStatusUpdateModal, setFet
   const [roomStatus, setRoomStatus] = useState([
     { value: 'approved', label: 'Approved', disabled: false },
     { value: 'rejected', label: 'Rejected', disabled: false },
+    { value: 'checked-in', label: 'Check-In', disabled: true },
+    { value: 'checked-out', label: 'Check-Out', disabled: true },
     { value: 'in-reviews', label: 'In Reviews', disabled: true }
   ]);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState(null);
 
   useEffect(() => {
-    if (statusUpdateModal?.status === 'approved') {
+    const current = statusUpdateModal?.status;
+    if (current === 'approved') {
       setRoomStatus([
         { value: 'approved', label: 'Approved', disabled: true },
         { value: 'rejected', label: 'Rejected', disabled: true },
+        { value: 'checked-in', label: 'Check-In', disabled: false },
+        { value: 'checked-out', label: 'Check-Out', disabled: true },
         { value: 'in-reviews', label: 'In Reviews', disabled: false }
+      ]);
+    } else if (current === 'checked-in') {
+      setRoomStatus([
+        { value: 'approved', label: 'Approved', disabled: true },
+        { value: 'rejected', label: 'Rejected', disabled: true },
+        { value: 'checked-in', label: 'Check-In', disabled: true },
+        { value: 'checked-out', label: 'Check-Out', disabled: false },
+        { value: 'in-reviews', label: 'In Reviews', disabled: true }
+      ]);
+    } else if (current === 'checked-out') {
+      setRoomStatus([
+        { value: 'approved', label: 'Approved', disabled: true },
+        { value: 'rejected', label: 'Rejected', disabled: true },
+        { value: 'checked-in', label: 'Check-In', disabled: true },
+        { value: 'checked-out', label: 'Check-Out', disabled: true },
+        { value: 'in-reviews', label: 'In Reviews', disabled: false }
+      ]);
+    } else {
+      setRoomStatus([
+        { value: 'approved', label: 'Approved', disabled: false },
+        { value: 'rejected', label: 'Rejected', disabled: false },
+        { value: 'checked-in', label: 'Check-In', disabled: true },
+        { value: 'checked-out', label: 'Check-Out', disabled: true },
+        { value: 'in-reviews', label: 'In Reviews', disabled: true }
       ]);
     }
   }, [statusUpdateModal]);

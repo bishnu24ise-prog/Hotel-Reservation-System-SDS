@@ -44,9 +44,18 @@ class PricingPolicy {
     if (typeof discountRate !== 'number' || discountRate < 0 || discountRate >= 1) {
       throw new Error('discountRate must be in [0, 1)');
     }
+    const seasonalMultiplier = options.seasonalMultiplier ?? 1;
+    const weekendMultiplier = options.weekendMultiplier ?? 1;
+    if (typeof seasonalMultiplier !== 'number' || seasonalMultiplier <= 0) {
+      throw new Error('seasonalMultiplier must be positive');
+    }
+    if (typeof weekendMultiplier !== 'number' || weekendMultiplier <= 0) {
+      throw new Error('weekendMultiplier must be positive');
+    }
 
     const nights = stay.days();
-    const baseSubtotal = nightlyRate.multiply(nights);
+    const effectiveNightly = nightlyRate.multiply(seasonalMultiplier).multiply(weekendMultiplier);
+    const baseSubtotal = effectiveNightly.multiply(nights);
     const discount = baseSubtotal.percentage(discountRate);
     const subtotal = baseSubtotal.subtract(discount);
     const tax = subtotal.percentage(this._taxRate);
@@ -54,7 +63,7 @@ class PricingPolicy {
 
     return {
       nights,
-      nightlyRate,
+      nightlyRate: effectiveNightly,
       subtotal,
       discount,
       tax,

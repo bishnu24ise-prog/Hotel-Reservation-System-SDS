@@ -12,11 +12,12 @@ import React from 'react';
 function Footers() {
   return (
     <footer className='footer'>
-      <h2>Beach Resort | Hotel Room Booking System</h2>
+      <h2>Hotel Reservation System | Software Design Studio (CS305A)</h2>
+      <p style={{ marginBottom: '4px' }}>
+        Dept. of Information Science &amp; Engineering | Cambridge Institute of Technology, K.R. Puram, Bengaluru
+      </p>
       <p>
-        ©2026 Beach Resort — Developed By
-        {' '}
-        Ansika Singh, Bishnu Kumar Sardar, Hari Charan &amp; Kushal
+        ©2026 Team: Ansika Singh, Bishnu Kumar Sardar, Kushal S, Haricharan
       </p>
     </footer>
   );

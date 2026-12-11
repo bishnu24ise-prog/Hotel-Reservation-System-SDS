@@ -61,7 +61,7 @@ const usersSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['admin', 'user'],
+    enum: ['admin', 'staff', 'user'],
     default: 'user'
   },
   verified: {
@@ -98,7 +98,7 @@ usersSchema.pre('save', function (next) {
 // after save, hash password
 usersSchema.pre('save', async function (next) {
   if (!this.isModified('password')) {
-    next();
+    return next();
   }
 
   this.password = await bcrypt.hash(this.password, 8);

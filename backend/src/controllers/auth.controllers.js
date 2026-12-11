@@ -165,9 +165,9 @@ exports.loginUser = async (req, res) => {
       ));
     }
 
-    // if query loginType is "admin"
-    if (loginType === 'admin') {
-      if (user.role !== 'admin') {
+    // if query loginType is "admin" or "staff"
+    if (loginType === 'admin' || loginType === 'staff') {
+      if (user.role !== 'admin' && user.role !== 'staff') {
         return res.status(406).json(errorResponse(
           6,
           'UNABLE TO ACCESS',

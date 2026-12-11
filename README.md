@@ -1,15 +1,18 @@
 ![Frontend Screenshot](./frontend-screenshot.png)
 
-# 🏖️ Beach Resort | Hotel Reservation System (SDS)
+# 🏨 Hotel Reservation System | Software Design Studio (CS305A)
 
-A comprehensive full-stack hotel room booking and management system built with modern web technologies. This application provides a complete solution for hotel room reservations, user management, and administrative operations.
+**SOFTWARE DESIGN STUDIO | CS305A | SEMESTER V | AEC**  
+**Dept. of Information Science & Engineering | Cambridge Institute of Technology, K.R. Puram, Bengaluru**
+
+Applying design principles from **Modules 1, 2, and 3** (Ousterhout *A Philosophy of Software Design* Ch. 1–9; Martin *Clean Code* Ch. 1 & 3) to build a modular hotel reservation system: **search rooms, book, modify, cancel, check-in / check-out, bill and pay** across **Guest**, **Front-desk staff**, and **Admin** roles.
 
 ## 🌐 Local URLs
 
 | Application         | Local URL               | Description                                       |
 | ------------------- | ----------------------- | ------------------------------------------------- |
-| 🌟 **Frontend App** | `http://localhost:3034` | Guest interface for browsing & booking rooms.     |
-| 🖥️ **Admin Panel**  | `http://localhost:3033` | Management dashboard for administrators.          |
+| 🌟 **Frontend App** | `http://localhost:3034` | Guest interface (Home, Rooms, Booking, Profile & `/design` SDS Syllabus page). |
+| 🖥️ **Staff / Admin Panel**  | `http://localhost:3033` | Management & Front-desk portal for check-in/check-out, rooms, and users.          |
 | ⚙️ **Backend API**  | `http://localhost:5000` | Express REST API & in-memory demo mode server.    |
 
 ## 📋 Table of Contents
@@ -31,7 +34,7 @@ A comprehensive full-stack hotel room booking and management system built with m
 - **User Registration/Login** with email verification
 - **JWT-based authentication** with access and refresh tokens
 - **Password reset** functionality with secure token system
-- **Role-based access control** (Admin/User)
+- **Role-based access control** (`Guest`, `Front-desk staff`, `Admin`)
 - **Account status management** (Active/Blocked/Verified)
 
 ### 🏠 Room Management
@@ -43,13 +46,13 @@ A comprehensive full-stack hotel room booking and management system built with m
 - **Advanced room filtering** and search capabilities
 - **Room capacity and pricing** management
 
-### 📅 Booking System
+### 📅 Booking, Pricing & Billing System
 
-- **Date-based booking** with validation
-- **Booking status management** (Pending, Approved, Cancelled, etc.)
-- **Booking history** for users
-- **Admin booking management** panel
-- **Automatic room status updates**
+- **Date-based booking & modification** (`reserve`, `modify`, `cancel`) with half-open `DateRange` overlap validation
+- **Live PricingPolicy quote** (`nights`, `nightlyRate`, `subtotal`, `discount`, `tax`, `total`, seasonal/weekend multipliers, `checkInTime`, `checkOutTime`, `cancellationWindowHours`)
+- **Billing & PaymentGateway** (`BillingService` + `MockPaymentGateway` instant pay option & `RealPaymentGateway` adapter)
+- **Check-in / Check-out lifecycle** (`Pending`, `Approved`, `Checked-In`, `Checked-Out`, `In Reviews`, `Completed`, `Cancelled`, `Rejected`)
+- **Booking history & modification** for Guests, and **Check-in / Check-out management** for Front-desk staff & Admin
 
 ### ⭐ Review System
 
@@ -227,14 +230,16 @@ PUT    /api/v1/edit-room/:id                    - Edit room (Admin)
 DELETE /api/v1/delete-room/:id                  - Delete room (Admin)
 ```
 
-### Booking Routes
+### Booking & Pricing Routes
 
 ```curl
-POST /api/v1/placed-booking-order/:id     - Place booking order
+POST /api/v1/pricing-quote/:id            - Quote stay price & check availability
+POST /api/v1/placed-booking-order/:id     - Place booking order (optional pay_now via BillingService)
 GET  /api/v1/get-user-booking-orders      - Get user bookings
+PUT  /api/v1/modify-booking-order/:id     - Modify booking stay dates
 PUT  /api/v1/cancel-booking-order/:id     - Cancel booking
-GET  /api/v1/get-all-booking-orders       - Get all bookings (Admin)
-PUT  /api/v1/updated-booking-order/:id    - Update booking (Admin)
+GET  /api/v1/get-all-booking-orders       - Get all bookings (Front-desk staff / Admin)
+PUT  /api/v1/updated-booking-order/:id    - Update booking status: approved/rejected/checked-in/checked-out/in-reviews (Front-desk staff / Admin)
 ```
 
 ### User Routes
@@ -279,8 +284,9 @@ cd Hotel-Reservation-System-SDS
 Set `DEMO_MODE=true` (or omit `MONGO_URI` in `backend/.env`) to run with the built-in in-memory store:
 - Seeds **13 sample rooms** (including 3 featured rooms) and serves room images from `backend/docs/db-backup-7-22-2023/uploads`.
 - Seeds **mixed positive (4–5★) and negative (1–3★) guest reviews** across all rooms, plus an `in-reviews` stay for testing new review submission.
-- Includes ready-to-use demo credentials:
+- Includes **3 role-based demo accounts**:
   - **Guest:** `user@demo.com` / `Demo@123`
+  - **Front-desk Staff:** `staff@demo.com` / `Demo@123`
   - **Admin:** `admin@demo.com` / `Demo@123`
 - Includes a `buffer.SlowBuffer` compatibility wrapper (`backend/src/shared/jwt.js`) for Node.js 25/26+.
 
@@ -433,23 +439,23 @@ See the [LICENSE](LICENSE) file (Apache License 2.0) for details.
 
 This project is derived from [SamiurRahmanMukul/Hotel-Room-Booking-System](https://github.com/SamiurRahmanMukul/Hotel-Room-Booking-System).
 
-### What Our Team Changed (Software Design Studio - CS305A, Cambridge Institute of Technology)
-**Team Members:** Ansika Singh, Bishnu Kumar Sardar, Hari Charan, Kushal
+### What Our Team Changed (Software Design Studio - CS305A, Semester V, AEC)
+**Department:** Dept. of Information Science & Engineering | **Institution:** Cambridge Institute of Technology, K.R. Puram, Bengaluru  
+**Team Members:** Ansika Singh, Bishnu Kumar Sardar, Kushal S, Haricharan  
+**Course Outcomes Addressed:** **CO1** (sources of complexity) | **CO2** (modular software) | **CO3** (information hiding and generalization) | **CO4** (general-purpose vs special-purpose code)
 
-On the `design-refactor` branch, our team refactored and extended the codebase to align with our Software Design Studio (Modules 1–3) design document and support local offline demos:
-- Enforcing a strict layered architecture (`Presentation -> Service -> Domain -> Repository -> Database`) with explicit contracts (`docs/ANALYSIS.md`, `docs/DESIGN.md`).
-- Decomposing business logic into modular services (`Auth`, `Guest`, `RoomInventory`, `Availability`, `Reservation`, `Pricing`, `Billing`, `Notification`, `ReservationQuery`, `ReservationAdmin`) with a small, deep CQS-compliant `ReservationService` interface.
-- Centralising date-overlap checks (`AvailabilityService`), pricing/tax rules (`PricingPolicy`), and cancellation rules (`CancellationPolicy`).
-- Introducing general-purpose building blocks (`DateRange`, `Money`, generic `Repository`, `Logger`), repository decorators (logging/caching), configuration parameters, and a `PaymentGateway` interface with mock and real-adapter implementations.
-- Adding an offline in-memory demo mode (`backend/src/demo/`) with 13 seeded rooms, positive & negative reviews, demo guest/admin accounts, and Node.js 26 JWT compatibility (`backend/src/shared/jwt.js`), plus 25 Jest test suites (80 tests).
-- Updating the customer frontend ([footers.jsx](frontend/components/layout/footers.jsx), [pages/rooms/[slug].js](frontend/pages/rooms/[slug].js)) and admin panel ([Main.jsx](admin-panel/src/pages/Main.jsx), [index.html](admin-panel/public/index.html)) branding and booking availability checks.
+On the `design-refactor` branch, our team refactored and extended the codebase to align with our Software Design Studio (**Modules 1–3**: Complexity in Software, Modular Design, General-Purpose Modules) syllabus and deck:
+- **5-Layer Architecture & Design Rules:** Enforcing `Presentation -> Application / Service -> Domain -> Persistence -> Database` (`docs/ANALYSIS.md`, `docs/DESIGN.md`).
+- **Module 2 (8-Module Decomposition & Deep Modules):** `Auth`, `Guest`, `RoomInventory`, `Availability`, `Reservation` (`reserve()`, `modify()`, `cancel()`, `get()`, `isAvailable()`), `Pricing` (`quote(stay)`), `Billing` (`invoice`, `pay`), `Notification` (`send(event)`), enforcing CQS, information hiding, one level of abstraction, and avoiding temporal decomposition.
+- **Module 1 & 3 (Strategic Programming & General-Purpose Modules):** Centralising `PricingPolicy` (rates, tax, seasonal/weekend/discount rules), `CancellationPolicy` (`cancellationWindowHours`), `AvailabilityService` (date-overlap checks), general-purpose `DateRange`, `Money`, `Repository`, `Logger`, `CachingRepositoryDecorator` & `LoggingRepositoryDecorator`, `PaymentGateway` interface vs `MockPaymentGateway` / `RealPaymentGateway`, and centralized `hotel.config.js` parameters (`checkInTime`, `checkOutTime`, `taxRate`, `cancellationWindowHours`).
+- **End-to-End Syllabus Flows & Demo Mode:** Wired `PricingService` quotes, `BillingService` instant pay, `ReservationService.modify()`, `Guest` / `Front-desk staff` / `Admin` roles, check-in / check-out status transitions, the `/design` interactive SDS syllabus page, and offline in-memory demo mode (`backend/src/demo/`) with 13 rooms, positive/negative reviews, and Node.js 26 JWT compatibility (`backend/src/shared/jwt.js`), verified by 25 Jest test suites.
 
 ## 👨‍💻 Team
 
 - **Ansika Singh**
 - **Bishnu Kumar Sardar**
-- **Hari Charan**
-- **Kushal**
+- **Kushal S**
+- **Haricharan**
 
 - 🐙 Repository: [bishnu24ise-prog/Hotel-Reservation-System-SDS](https://github.com/bishnu24ise-prog/Hotel-Reservation-System-SDS)
 

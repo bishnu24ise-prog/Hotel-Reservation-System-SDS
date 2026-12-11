@@ -10,6 +10,7 @@ const bcrypt = require('bcryptjs');
 const { createDemoStore } = require('./in-memory-store');
 
 const DEMO_ADMIN_ID = '64b8734343f461a0427720ce';
+const DEMO_STAFF_ID = '64b8734343f461a0427720d0';
 const DEMO_USER_ID = '64b8734343f461a0427720cf';
 const DEMO_GUEST_2_ID = '64b8734343f461a0427720d1';
 const DEMO_GUEST_3_ID = '64b8734343f461a0427720d2';
@@ -258,6 +259,23 @@ const seedDemoStore = (store) => {
       updatedAt: now
     },
     {
+      _id: DEMO_STAFF_ID,
+      userName: 'demo-staff',
+      fullName: 'Front-desk Staff',
+      email: 'staff@demo.com',
+      phone: '01700000009',
+      password: demoPasswordHash,
+      avatar: '/avatar.png',
+      gender: 'female',
+      dob: new Date('1996-09-10'),
+      address: 'Front Desk, Cambridge City',
+      role: 'staff',
+      verified: true,
+      status: 'logout',
+      createdAt: now,
+      updatedAt: now
+    },
+    {
       _id: DEMO_USER_ID,
       userName: 'demo-guest',
       fullName: 'Demo Guest',
@@ -383,6 +401,7 @@ const seedDemoStore = (store) => {
   }
 
   // Also give the demo guest one completed stay ready for review (`in-reviews`)
+  // and one upcoming `approved` stay ready for modify / check-in / check-out
   const singleStandard = rooms.find((room) => room.room_slug === 'single-standard') || rooms[0];
   if (singleStandard) {
     const readyBookingId = makeHexId('64bb9fe871d7beb50e2dc', 1);
@@ -392,6 +411,22 @@ const seedDemoStore = (store) => {
       room_id: singleStandard._id,
       booking_dates: [pastDate],
       booking_status: 'in-reviews',
+      booking_by: DEMO_USER_ID,
+      reviews: null,
+      createdAt: now,
+      updatedAt: now
+    });
+  }
+
+  const familyBasic = rooms.find((room) => room.room_slug === 'family-basic') || rooms[1];
+  if (familyBasic) {
+    const upcomingBookingId = makeHexId('64bb9fe871d7beb50e2dc', 2);
+    const futureDate = new Date(now.getTime() + 20 * 24 * 60 * 60 * 1000);
+    store.collections.bookings.push({
+      _id: upcomingBookingId,
+      room_id: familyBasic._id,
+      booking_dates: [futureDate],
+      booking_status: 'approved',
       booking_by: DEMO_USER_ID,
       reviews: null,
       createdAt: now,

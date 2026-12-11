@@ -233,10 +233,10 @@ function Main() {
         </Content>
 
         <Footer className='text-center font-text-font font-medium '>
-          ©2026 Beach Resort — Developed By
+          ©2026 Hotel Reservation System (CS305A) — Team:
           {' '}
           <span className='text-color-primary'>
-            Ansika Singh, Bishnu Kumar Sardar, Hari Charan &amp; Kushal
+            Ansika Singh, Bishnu Kumar Sardar, Kushal S, Haricharan
           </span>
         </Footer>
       </Layout>
