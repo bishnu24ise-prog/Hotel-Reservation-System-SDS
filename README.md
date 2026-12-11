@@ -425,13 +425,6 @@ cd admin-panel && npm run lint
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## 📄 License
-
-See the [LICENSE](LICENSE) file (Apache License 2.0) for details.
-
-## 🤝 Attribution
-
-This project is derived from [SamiurRahmanMukul/Hotel-Room-Booking-System](https://github.com/SamiurRahmanMukul/Hotel-Room-Booking-System).
 
 ### What Our Team Changed (Software Design Studio - CS305A, Cambridge Institute of Technology)
 **Team Members:** Ansika Singh, Bishnu Kumar Sardar, Hari Charan, Kushal
