@@ -1,27 +1,16 @@
-[![Facebook][facebook-shield]][facebook-url]
-[![Instagram][instagram-shield]][instagram-url]
-[![Twitter][twitter-shield]][twitter-url]
-[![LinkedIn][linkedin-shield]][linkedin-url]
-[![Github][github-shield]][github-url]
+![Frontend Screenshot](./frontend-screenshot.png)
 
-![Frontend Screenshot](https://raw.githubusercontent.com/SamiurRahmanMukul/Hotel-Room-Booking-System/main/frontend-screenshot.png)
-
-# 🏖️ Beach Resort | Hotel Room Booking System
+# 🏖️ Beach Resort | Hotel Reservation System (SDS)
 
 A comprehensive full-stack hotel room booking and management system built with modern web technologies. This application provides a complete solution for hotel room reservations, user management, and administrative operations.
 
-## 🌐 Live Demo
+## 🌐 Local URLs
 
-<div align="center">
-
-### ✨ Experience the Application Live ✨
-
-| Application         | Link                                        | Description                                       |
-| ------------------- | ------------------------------------------- | ------------------------------------------------- |
-| 🖥️ **Admin Panel**  | [`🚀 Launch Admin Panel`][admin-panel-link] | Complete management dashboard for administrators. |
-| 🌟 **Frontend App** | [`🚀 Launch Frontend`][frontend-link]       | Beautiful user interface for room booking.        |
-
-</div>
+| Application         | Local URL               | Description                                       |
+| ------------------- | ----------------------- | ------------------------------------------------- |
+| 🌟 **Frontend App** | `http://localhost:3034` | Guest interface for browsing & booking rooms.     |
+| 🖥️ **Admin Panel**  | `http://localhost:3033` | Management dashboard for administrators.          |
+| ⚙️ **Backend API**  | `http://localhost:5000` | Express REST API & in-memory demo mode server.    |
 
 ## 📋 Table of Contents
 
@@ -281,9 +270,19 @@ PUT  /api/v1/edit-room-review/:review_id    - Edit review
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/SamiurRahmanMukul/Hotel-Room-Booking-System.git
-cd Hotel-Room-Booking-System
+git clone https://github.com/bishnu24ise-prog/Hotel-Reservation-System-SDS.git
+cd Hotel-Reservation-System-SDS
 ```
+
+### 1b. Quick Start (Offline / In-Memory Demo Mode — No MongoDB Required)
+
+Set `DEMO_MODE=true` (or omit `MONGO_URI` in `backend/.env`) to run with the built-in in-memory store:
+- Seeds **13 sample rooms** (including 3 featured rooms) and serves room images from `backend/docs/db-backup-7-22-2023/uploads`.
+- Seeds **mixed positive (4–5★) and negative (1–3★) guest reviews** across all rooms, plus an `in-reviews` stay for testing new review submission.
+- Includes ready-to-use demo credentials:
+  - **Guest:** `user@demo.com` / `Demo@123`
+  - **Admin:** `admin@demo.com` / `Demo@123`
+- Includes a `buffer.SlowBuffer` compatibility wrapper (`backend/src/shared/jwt.js`) for Node.js 25/26+.
 
 ### 2. Backend Setup
 
@@ -428,30 +427,31 @@ cd admin-panel && npm run lint
 
 ## 📄 License
 
-This project is licensed under the ISC License - see the [LICENSE](LICENSE) file for details.
+See the [LICENSE](LICENSE) file (Apache License 2.0) for details.
 
 ## 🤝 Attribution
 
-This project is derived from [SamiurRahmanMukul/Hotel-Room-Booking-System](https://github.com/SamiurRahmanMukul/Hotel-Room-Booking-System) (licensed under the ISC License).
+This project is derived from [SamiurRahmanMukul/Hotel-Room-Booking-System](https://github.com/SamiurRahmanMukul/Hotel-Room-Booking-System).
 
 ### What Our Team Changed (Software Design Studio - CS305A, Cambridge Institute of Technology)
-**Team Members:** Ansika Singh, Bishnu Kumar Sardar, Kushal S, Haricharan
+**Team Members:** Ansika Singh, Bishnu Kumar Sardar, Hari Charan, Kushal
 
-On the `design-refactor` branch, our team is refactoring and extending the upstream codebase to align with our Software Design Studio (Modules 1–3) design document:
-- Enforcing a strict layered architecture (`Presentation -> Service -> Domain -> Repository -> Database`) with explicit contracts.
-- Decomposing business logic into modular services (`Auth`, `Guest`, `RoomInventory`, `Availability`, `Reservation`, `Pricing`, `Billing`, `Notification`) with a small, deep CQS-compliant `ReservationService` interface.
+On the `design-refactor` branch, our team refactored and extended the codebase to align with our Software Design Studio (Modules 1–3) design document and support local offline demos:
+- Enforcing a strict layered architecture (`Presentation -> Service -> Domain -> Repository -> Database`) with explicit contracts (`docs/ANALYSIS.md`, `docs/DESIGN.md`).
+- Decomposing business logic into modular services (`Auth`, `Guest`, `RoomInventory`, `Availability`, `Reservation`, `Pricing`, `Billing`, `Notification`, `ReservationQuery`, `ReservationAdmin`) with a small, deep CQS-compliant `ReservationService` interface.
 - Centralising date-overlap checks (`AvailabilityService`), pricing/tax rules (`PricingPolicy`), and cancellation rules (`CancellationPolicy`).
 - Introducing general-purpose building blocks (`DateRange`, `Money`, generic `Repository`, `Logger`), repository decorators (logging/caching), configuration parameters, and a `PaymentGateway` interface with mock and real-adapter implementations.
-- Adding unit tests and design traceability documentation (`docs/ANALYSIS.md`, `docs/DESIGN.md`).
+- Adding an offline in-memory demo mode (`backend/src/demo/`) with 13 seeded rooms, positive & negative reviews, demo guest/admin accounts, and Node.js 26 JWT compatibility (`backend/src/shared/jwt.js`), plus 25 Jest test suites (80 tests).
+- Updating the customer frontend ([footers.jsx](frontend/components/layout/footers.jsx), [pages/rooms/[slug].js](frontend/pages/rooms/[slug].js)) and admin panel ([Main.jsx](admin-panel/src/pages/Main.jsx), [index.html](admin-panel/public/index.html)) branding and booking availability checks.
 
-## 👨‍💻 Author
+## 👨‍💻 Team
 
-### Md. Samiur Rahman (Mukul)
+- **Ansika Singh**
+- **Bishnu Kumar Sardar**
+- **Hari Charan**
+- **Kushal**
 
-- 🌐 Website: [srmukul.com](https://srmukul.com)
-- 📧 Email: [contact@srmukul.com](mailto:contact@srmukul.com)
-- 🐙 GitHub: [@SamiurRahmanMukul](https://github.com/SamiurRahmanMukul)
-- 💼 LinkedIn: [@SamiurRahmanMukul](https://www.linkedin.com/in/SamiurRahmanMukul)
+- 🐙 Repository: [bishnu24ise-prog/Hotel-Reservation-System-SDS](https://github.com/bishnu24ise-prog/Hotel-Reservation-System-SDS)
 
 ## 🙏 Acknowledgments
 
@@ -466,24 +466,3 @@ On the `design-refactor` branch, our team is refactoring and extending the upstr
 <p align="center">
   <strong>⭐ If you found this project helpful, please give it a star! ⭐</strong>
 </p>
-
-<!-- my social media links -->
-
-[facebook-url]: https://www.facebook.com/SamiurRahmanMukul
-[instagram-url]: https://www.instagram.com/samiur_rahman_mukul
-[twitter-url]: https://www.twitter.com/SamiurRahMukul
-[linkedin-url]: https://www.linkedin.com/in/SamiurRahmanMukul
-[github-url]: https://www.github.com/SamiurRahmanMukul
-
-<!-- shield icon links -->
-
-[facebook-shield]: https://img.shields.io/badge/-Facebook-black.svg?style=flat-square&logo=facebook&color=555&logoColor=white
-[instagram-shield]: https://img.shields.io/badge/-Instagram-black.svg?style=flat-square&logo=instagram&color=555&logoColor=white
-[twitter-shield]: https://img.shields.io/badge/-Twitter-black.svg?style=flat-square&logo=twitter&color=555&logoColor=white
-[linkedin-shield]: https://img.shields.io/badge/-LinkedIn-black.svg?style=flat-square&logo=linkedin&colorB=555
-[github-shield]: https://img.shields.io/badge/-Github-black.svg?style=flat-square&logo=github&color=555&logoColor=white
-
-<!-- live preview links -->
-
-[admin-panel-link]: https://admin-beach-resort.vercel.app
-[frontend-link]: https://mukul-beach-resort.vercel.app
